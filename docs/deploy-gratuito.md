@@ -52,4 +52,22 @@ y el arranque en la arquitectura de la VM se comprueban al disponer del destino.
 
 Completa el [protocolo B07](B07_aceptacion_final.md) en un entorno de aceptación con datos ficticios. Comprueba que los reportes se generan y descargan, que los cierres respetan los permisos pendientes, que los contenedores y los datos sobreviven a reinicios, y que el respaldo externo se restaura. El estado healthy y `b07:status` son sondas operativas. Prueba el QR proyectado, el QR corto autenticado, cámara, GPS y relectura NFC con hardware real según la [guía de terminal](terminal-fisica.md). Registra región, arquitectura, modalidad gratuita de la cuenta, consumo y SHA.
 
+## Instalación de demostración con tres ciclos
+
+La preparación del 28 de noviembre de 2026 usa una base PostgreSQL recién migrada y el proyecto Compose `smartaulaues-simulados` con volúmenes propios. El generador crea 70 estudiantes repartidos entre los cinco años, 10 docentes y una cuenta de Coordinación. Carga dos ciclos cerrados y uno activo con 12, 15 y 15 asignaturas. Las materias tienen uno o dos grupos y toman sus códigos y nombres del [pensum publicado por la Escuela de Ingeniería de Sistemas Informáticos](https://eisi.fia.ues.edu.sv/?page_id=2102).
+
+El correo estudiantil se construye con el carné inventado y `@ues.edu.sv`, siguiendo el [formato institucional](https://repositorio.ues.edu.sv/server/api/core/bitstreams/1b834eb0-8a57-4e8f-9407-c10086c1dd41/content). Son credenciales de SmartAulaUES. El generador exige `MAIL_MAILER=log` en producción y entrega las contraseñas iniciales únicamente por su salida privada. Conserva ese archivo fuera de Git y del directorio servido por Apache.
+
+Con la base autorizada `smartaulaues_simulated_20261128` ya migrada, ejecuta el generador una sola vez desde el host. Sustituye las rutas privadas antes de ejecutar.
+
+```sh
+umask 077
+docker compose --env-file /ruta/privada/simulados.env -f compose.production.yaml \
+  run --rm --no-deps -T --entrypoint php app \
+  operations/seed-simulated-deployment.php smartaulaues_simulated_20261128 \
+  > /ruta/privada/accesos-smartaulaues.md
+```
+
+La carga comprueba el nombre efectivo de la base y exige un destino vacío. Las migraciones y este comando se ejecutan de forma manual. Antes de sustituir una instalación, copia y verifica el respaldo cifrado fuera de la VM, valida el proyecto nuevo en un puerto de loopback alternativo y ejecuta la comprobación pública después del cambio.
+
 Acceso externo pendiente: una VM gratuita en la cuenta OCI, acceso SSH por llave, dominio real y destino externo de copias. La inspección de los proyectos Render y Neon existentes requiere acceso de lectura a esas cuentas.
