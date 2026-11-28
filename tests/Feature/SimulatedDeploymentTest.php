@@ -6,6 +6,7 @@ use App\Models\AcademicCycle;
 use App\Models\Offering;
 use App\Models\User;
 use Database\Seeders\SimulatedDeploymentSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use RuntimeException;
 use Tests\TestCase;
@@ -15,6 +16,7 @@ class SimulatedDeploymentTest extends TestCase
     public function test_three_cycles_have_closed_history_and_individual_login_credentials(): void
     {
         $this->travelTo(now('America/El_Salvador')->setDate(2026, 11, 28)->setTime(14, 0));
+        config(['queue.default' => 'database']);
 
         $credentials = app(SimulatedDeploymentSeeder::class)->seed('siaa_test');
 
@@ -27,6 +29,8 @@ class SimulatedDeploymentTest extends TestCase
         $this->assertDatabaseCount('class_sessions', 484);
         $this->assertDatabaseCount('attendances', 4662);
         $this->assertDatabaseCount('news', 3);
+        $this->assertDatabaseCount('jobs', 131);
+        $this->assertSame(0, DB::table('jobs')->where('available_at', '>', now()->timestamp)->count());
         $cycles = AcademicCycle::orderBy('starts_on')->get();
         $this->assertSame(['closed', 'closed', 'active'], $cycles->pluck('status')->all());
         foreach ($cycles as $index => $cycle) {

@@ -73,7 +73,7 @@ final class SimulatedDeploymentSeeder
         $today = CarbonImmutable::today('America/El_Salvador');
         $previousClock = Date::getTestNow();
         try {
-            DB::transaction(function () use ($today): void {
+            DB::transaction(function () use ($today, $previousClock): void {
                 DB::select("select pg_advisory_xact_lock(hashtextextended('smartaulaues:simulated-deployment', 0))");
                 if (User::exists() || AcademicCycle::exists() || Subject::exists() || DB::table('operation_runs')->exists()) {
                     throw new RuntimeException('La carga requiere una base recién migrada y vacía.');
@@ -89,6 +89,8 @@ final class SimulatedDeploymentSeeder
                 $this->cycle(($year - 1).'-II', $today->subDays(420), $today->subDays(261), array_slice(self::EVEN, 0, 4, true), $year - 1, $subjects, false);
                 $this->cycle($year.'-I', $today->subDays(260), $today->subDays(101), self::ODD, $year, $subjects, false);
                 $this->cycle($year.'-II', $today->subDays(90), $today->addDays(90), self::EVEN, $year, $subjects, true);
+                // After-commit notifications must use the real clock when enqueued.
+                Date::setTestNow($previousClock);
             });
         } finally {
             Date::setTestNow($previousClock);
