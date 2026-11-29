@@ -156,5 +156,6 @@ Route::middleware(['auth', 'active', 'auth.session', 'password.changed'])->group
 });
 
 // Keep the web session available on unknown pages so the recovery links can use it.
+// Exclude disabled registration so the GET fallback cannot turn POST /register into 405.
 Route::fallback(fn () => abort(404))
-    ->where('fallbackPlaceholder', '(?!api(?:/|$)|build(?:/|$)|storage(?:/|$)).*');
+    ->where('fallbackPlaceholder', '(?!register/?$|(?:api|build|storage)(?:/|$)).*');
