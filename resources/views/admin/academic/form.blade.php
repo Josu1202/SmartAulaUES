@@ -9,15 +9,45 @@
     $back = $nested ? route('offerings.show', $offering) : ($kind === 'offering' ? route('offerings.index') : route($prefix.'.index'));
     $title = ($record->exists ? 'Editar ' : 'Crear ').$labels[$kind];
     $readOnly = ($nested && !$offering->active) || ($kind === 'offering' && $record->exists && !$record->active) || ($record->exists && $kind === 'cycle' && $record->status === 'closed') || ($kind === 'period' && isset($offering) && $offering->cycle_format_id !== null) || ($record->exists && $kind === 'period' && $record->state !== 'open') || ($nested && $offering->cycle->status === 'closed') || ($record->exists && $kind === 'offering' && $record->cycle->status === 'closed');
+    $reasonHint = match ($kind) {
+        'subject' => 'Explica los cambios del código, nombre o estado de la materia.',
+        'cycle' => 'Explica los cambios en las fechas o el estado del ciclo.',
+        'offering' => 'Explica los cambios del grupo, como el cupo o el docente responsable.',
+        'period' => 'Explica los cambios de número o fechas del cómputo.',
+        'enrollment' => 'Explica los cambios en la vigencia de la inscripción.',
+    };
+    if ($readOnly) {
+        $title = 'Consultar '.$labels[$kind];
+        $values = match ($kind) {
+            'cycle' => ['Código' => $record->code, 'Fecha inicial' => $record->starts_on?->format('d/m/Y'), 'Fecha final' => $record->ends_on?->format('d/m/Y'), 'Estado' => 'Cerrado'],
+            'offering' => ['Grupo' => $record->group_code, 'Materia' => $record->subject->name, 'Ciclo académico' => $record->cycle->code, 'Docente responsable' => $record->teacher->name, 'Cupo' => $record->capacity],
+            'period' => ['Número' => $record->number, 'Fecha inicial' => $record->starts_on?->format('d/m/Y'), 'Fecha final' => $record->ends_on?->format('d/m/Y'), 'Formato de ciclo' => $offering->cycleFormat?->name],
+            'enrollment' => ['Estudiante' => $record->student?->name, 'Carné' => $record->student?->student_code, 'Inicio de vigencia' => $record->active_from?->format('d/m/Y'), 'Último día de vigencia' => $record->active_to?->format('d/m/Y') ?? 'Sin retiro'],
+        };
+        $restriction = match (true) {
+            $kind === 'period' && $offering->cycle_format_id !== null => 'El cómputo utiliza las fechas del formato de ciclo del grupo.',
+            $nested && !$offering->active, $kind === 'offering' && !$record->active => 'El grupo está desactivado.',
+            $kind === 'period' && $record->exists && $record->state !== 'open' => 'El cómputo está cerrado o en proceso de cierre.',
+            default => 'El ciclo académico está cerrado.',
+        };
+    }
 @endphp
 @section('title', $title)
 @section('content')
     <a class="back-link" href="{{ $back }}">← Volver</a>
     <x-page-heading :title="$title" :subtitle="$nested ? $offering->subject->name.' · '.$offering->cycle->code.' · Grupo '.$offering->group_code : 'Organiza la oferta académica y conserva su historial.'" eyebrow="ORGANIZACIÓN ACADÉMICA" />
-    @if($readOnly)<div class="alert alert-info">Consulta de solo lectura: grupo desactivado, calendario heredado o ciclo/cómputo cerrado. Para cambios académicos, reactiva y reabre lo que corresponda.</div>@endif
+    @if($readOnly)
+        <div class="card"><div class="card-body">
+            <p class="alert alert-info">{{ $restriction }}</p>
+            <dl class="profile-data">
+                @foreach($values as $label => $value)
+                    @if($value !== null)<dt>{{ $label }}</dt><dd>{{ $value }}</dd>@endif
+                @endforeach
+            </dl>
+        </div></div>
+    @else
     <div class="row g-4"><div class="col-lg-8"><div class="card"><div class="card-body">
         <form method="POST" action="{{ $action }}"><input type="hidden" name="_form" value="{{ hash('sha256', 'admin/academic/form.blade.php:1'.'|'.($action)) }}">@csrf @if($record->exists) @method('PUT') @endif
-            <fieldset @disabled($readOnly)>
                 @if(in_array($kind, ['cycle', 'subject']))
                     <x-form-field :scope="hash('sha256', 'admin/academic/form.blade.php:1'.'|'.($action))" name="code" label="Código" :value="$record->code" required maxlength="30" help="Se guarda en mayúsculas y debe ser único." />
                 @endif
@@ -45,9 +75,9 @@
                     @else<x-form-field :scope="hash('sha256', 'admin/academic/form.blade.php:1'.'|'.($action))" name="student_id" label="Estudiante" :options="['' => 'Selecciona un estudiante activo'] + $students->all()" required />@endif
                     <div class="row"><div class="col-md-6"><x-form-field :scope="hash('sha256', 'admin/academic/form.blade.php:1'.'|'.($action))" name="active_from" label="Inicio de vigencia" type="date" :value="$record->active_from?->toDateString()" required :min="$offering->cycle->starts_on->toDateString()" :max="$offering->cycle->ends_on->toDateString()" /></div><div class="col-md-6"><x-form-field :scope="hash('sha256', 'admin/academic/form.blade.php:1'.'|'.($action))" name="active_to" label="Último día de vigencia" type="date" :value="$record->active_to?->toDateString()" :min="$offering->cycle->starts_on->toDateString()" :max="$offering->cycle->ends_on->toDateString()" help="Vacío: sin retiro. La fecha de retiro también cuenta como día de vigencia." /></div></div>
                 @endif
-                @if($record->exists)<x-form-field :scope="hash('sha256', 'admin/academic/form.blade.php:1'.'|'.($action))" name="reason" label="Motivo del cambio" type="textarea" maxlength="1000" help="Obligatorio al cambiar fechas, estado, vigencia, cupo o docente." />@endif
+                @if($record->exists)<x-form-field :scope="hash('sha256', 'admin/academic/form.blade.php:1'.'|'.($action))" name="reason" label="Motivo del cambio" type="textarea" maxlength="1000" :help="$reasonHint" />@endif
                 <div class="form-actions"><button class="btn btn-primary" type="submit">{{ $record->exists ? 'Guardar cambios' : 'Crear '.$labels[$kind] }}</button><a class="btn btn-outline-secondary" href="{{ $back }}">Cancelar</a></div>
-            </fieldset>
         </form>
     </div></div></div><div class="col-lg-4"><aside class="card"><div class="card-body"><span class="eyebrow">DATOS CON HISTORIA</span><h2 class="h3">Organización que perdura</h2><p class="text-secondary">Los registros relacionados se conservan. Los cambios sensibles requieren un motivo y quedan en la bitácora.</p><p class="mb-0 text-secondary">Las fechas de cómputos e inscripciones deben quedar dentro del ciclo académico.</p></div></aside></div></div>
+    @endif
 @endsection

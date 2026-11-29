@@ -24,7 +24,7 @@
         @if($offering->cycle_format_id !== null)
             <p class="card-body mb-0 text-secondary">Este grupo usa el calendario de un formato de ciclo. Aquí puedes consultar sus cómputos.</p>
         @endif
-        <div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Cómputo</th><th>Inicio</th><th>Fin</th><th>Estado</th>@can('update', $offering)<th>Acciones</th>@endcan</tr></thead><tbody>
+        <div class="table-responsive"><table class="table table-vcenter mobile-records"><thead><tr><th>Cómputo</th><th>Inicio</th><th>Fin</th><th>Estado</th>@can('update', $offering)<th>Acciones</th>@endcan</tr></thead><tbody>
             @forelse($offering->periods->sortBy('number') as $period)<tr><td><strong>Cómputo {{ $period->number }}</strong></td><td>{{ $period->starts_on->format('d/m/Y') }}</td><td>{{ $period->ends_on->format('d/m/Y') }}</td><td><span class="badge-soft">{{ ['open' => 'Abierto', 'closing' => 'En cierre', 'closed' => 'Cerrado'][$period->state] }}</span></td>@can('update', $offering)<td><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.periods.edit', [$offering, $period]) }}">{{ $offering->cycle_format_id === null && $offering->active && $period->state === 'open' && $offering->cycle->status !== 'closed' ? 'Editar' : 'Consultar' }}</a></td>@endcan</tr>
             @empty<tr><td colspan="5" class="text-secondary text-center">Sin cómputos definidos.</td></tr>@endforelse
         </tbody></table></div>
@@ -35,7 +35,7 @@
             @can('manage', $offering)@if($offering->active && $offering->cycle->status !== 'closed')<a class="btn btn-sm btn-primary" href="{{ route('offerings.sessions.create', $offering) }}">Programar sesión</a>@endif @endcan
         </div>
         <div class="table-responsive">
-            <table class="table table-vcenter">
+            <table class="table table-vcenter mobile-records">
                 <thead>
                     <tr>
                         <th>Fecha y hora</th>

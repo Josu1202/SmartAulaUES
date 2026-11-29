@@ -25,7 +25,8 @@ class PhysicalTerminalTest extends TestCase
         $this->get('/sessions/'.$session->id.'/physical-terminal')->assertForbidden();
         $this->withSession(['password_hash_web' => $coordinator->password])->actingAs($coordinator);
         $this->get('/admin/physical-terminals')->assertOk()->assertDontSee($device['secret']);
-        $this->get('/admin/nfc-credentials/terminal-jobs')->assertOk()->assertSee('Preparar etiqueta');
+        $this->get('/admin/nfc-credentials/terminal-jobs')->assertOk()->assertSee('Preparar etiqueta')
+            ->assertSee('Disponibilidad de terminales')->assertSee('Todavía no hay trabajos de escritura.');
         $this->post('/admin/nfc-credentials/terminal-jobs', ['terminal_id' => $device['id'], 'student_id' => $student->id])->assertRedirect();
         $claim = $this->postJson('/api/v1/terminal/commands/claim', [], $header)->assertOk()->json('command');
         $this->postJson('/api/v1/terminal/commands/claim', [], $otherHeader)->assertOk()->assertJsonPath('command', null);

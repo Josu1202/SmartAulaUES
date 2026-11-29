@@ -8,6 +8,7 @@ use App\Models\ClassSession;
 use App\Models\Enrollment;
 use App\Models\Offering;
 use App\Models\User;
+use App\Queries\AttendanceSummary;
 use App\Queries\CalendarSessions;
 use App\Queries\DashboardStatistics;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, DashboardStatistics $dashboard, AttendanceSummary $attendanceSummary): View
     {
         $user = $request->user();
         $groups = Offering::visibleTo($user)->current();
@@ -32,8 +33,10 @@ class DashboardController extends Controller
         $studentCount = $user->role === Role::Coordinator ? User::where('role', Role::Student)->where('active', true)->count()
             : Enrollment::whereIn('offering_id', $ids)->visibleTo($user)->count();
 
-        $dashboard = app(DashboardStatistics::class);
         $statistics = $dashboard->forUser($user);
+        $studentAttendance = $user->role === Role::Student
+            ? $dashboard->studentCurrentAttendance($user, $groups, $attendanceSummary)
+            : null;
         $absenceRanking = null;
         if ($user->role === Role::Teacher) {
             $rankingInput = $request->validate([
@@ -65,6 +68,6 @@ class DashboardController extends Controller
             );
         }
 
-        return view('dashboard.index', compact('user', 'offerings', 'sessions', 'studentCount', 'subjectCount', 'statistics', 'absenceRanking'));
+        return view('dashboard.index', compact('user', 'offerings', 'sessions', 'studentCount', 'subjectCount', 'statistics', 'studentAttendance', 'absenceRanking'));
     }
 }

@@ -35,7 +35,10 @@ class AbsenceRequestController extends Controller
     {
         Gate::authorize('create', [AbsenceRequest::class, $session]);
 
-        return view('attendance.requests.form', ['session' => $session->load('offering.subject')]);
+        return view('attendance.requests.form', [
+            'session' => $session->load('offering.subject'),
+            'draftKey' => hash('sha256', request()->session()->token().':'.$session->id),
+        ]);
     }
 
     public function eligible(Request $request, CalendarSessions $calendar): View
@@ -60,7 +63,9 @@ class AbsenceRequestController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000'], 'evidence' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.config('attendance.evidence_max_kilobytes')]]);
         $record = $workflow->submit($request->user(), $session, $data['reason'], $data['evidence'] ?? null);
 
-        return to_route('requests.show', $record)->with('status', 'Solicitud enviada al docente.');
+        return to_route('requests.show', $record)
+            ->with('status', 'Solicitud enviada al docente.')
+            ->with('submitted_permission_draft', hash('sha256', $request->session()->token().':'.$session->id));
     }
 
     public function show(AbsenceRequest $absenceRequest): View

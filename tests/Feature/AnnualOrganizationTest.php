@@ -111,6 +111,9 @@ class AnnualOrganizationTest extends TestCase
         $this->assertNotNull($group->periods()->first()->format_period_id);
         $this->put('/admin/formats/'.$format->id, $this->formatData($offering->cycle))->assertSessionHasErrors('periods');
         $p = $group->periods()->first();
+        $this->get(route('admin.offerings.periods.edit', [$group, $p]))->assertOk()
+            ->assertSee('El cómputo utiliza las fechas del formato de ciclo del grupo.')
+            ->assertSee('30/04/2026')->assertDontSee('Guardar cambios');
         $this->put('/admin/offerings/'.$group->id.'/periods/'.$p->id, ['number' => 1, 'starts_on' => '2026-01-01', 'ends_on' => '2026-03-31', 'reason' => 'Cambiar calendario'])->assertSessionHasErrors('number');
         $this->assertSame('2026-04-30', $p->fresh()->ends_on->toDateString());
     }

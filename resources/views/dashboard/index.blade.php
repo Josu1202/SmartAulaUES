@@ -3,6 +3,12 @@
 @section('content')
     <x-page-heading :title="'Hola, ' . $user->name" subtitle="Tu espacio académico, en una sola vista."><span class="today-label"><x-icon
                 name="calendar" />{{ now()->timezone(config('smartaulaues.display_timezone'))->locale('es')->translatedFormat('d M Y') }}</span></x-page-heading>
+    @if($studentAttendance)
+        <div class="dashboard-grid mb-4">
+            @include('dashboard.student-attendance')
+            @include('dashboard.upcoming')
+        </div>
+    @else
     <section class="dashboard-hero">
         <div><span class="eyebrow">CADA CLASE CUENTA</span>
             <h2>{{ $user->role === \App\Enums\Role::Student ? 'Tu recorrido académico.' : 'Tu campus, conectado.' }}</h2>
@@ -17,6 +23,7 @@
             <div class="hero-grid"><span></span><span></span><span></span><span></span></div>
         </div>
     </section>
+    @endif
     <div class="stat-grid">
         <div class="card stat-card"><span class="stat-icon"><x-icon name="book" /></span><span
                 class="stat-label">{{ $user->role === \App\Enums\Role::Student ? 'Mis materias' : 'Grupos disponibles' }}</span><strong>{{ $subjectCount ?? $offerings->total() }}</strong><small>En
@@ -189,6 +196,7 @@
             </section>
         @endif
     @endif
+    @if(!$studentAttendance)
     <div class="dashboard-grid">
         <section class="card">
             <div class="card-header">
@@ -210,20 +218,7 @@
                     name="info" />Se muestran los grupos autorizados para tu cuenta.
             </div>
         </section>
-        <section class="card">
-            <div class="card-header">
-                <h3 class="card-title">Próximas clases</h3><span class="badge-soft">Programadas</span>
-            </div>
-            <div class="schedule-list">
-                @forelse($sessions as $session)
-                    <div class="schedule-row"><span
-                            class="schedule-date">{{ $session->starts_at->timezone(config('smartaulaues.display_timezone'))->format('d') }}<small>{{ $session->starts_at->timezone(config('smartaulaues.display_timezone'))->locale('es')->translatedFormat('M') }}</small></span>
-                        <div><strong>{{ $session->offering->subject->name }}</strong><small><x-icon
-                                    name="clock" />{{ $session->starts_at->timezone(config('smartaulaues.display_timezone'))->format('H:i') }}
-                                · Grupo {{ $session->offering->group_code }}</small></div>
-                </div>@empty<div class="empty-small">No hay próximas sesiones programadas.</div>
-                @endforelse
-            </div>
-        </section>
+        @include('dashboard.upcoming')
     </div>
+    @endif
 @endsection

@@ -105,18 +105,75 @@ for (const form of document.querySelectorAll("[data-spanish-validation]")) {
     });
 }
 
+const draftStorageKey = "smartaulaues.permission-draft";
+function readPermissionDraft() {
+    try {
+        const draft = JSON.parse(sessionStorage.getItem(draftStorageKey));
+        if (draft && typeof draft.text === "string" && draft.expiresAt > Date.now()) return draft;
+        sessionStorage.removeItem(draftStorageKey);
+    } catch {
+        // Storage may be unavailable in this browser.
+    }
+    return null;
+}
+
+function clearPermissionDraft() {
+    try {
+        sessionStorage.removeItem(draftStorageKey);
+    } catch {
+        // Storage may be unavailable in this browser.
+    }
+}
+
+const existingDraft = readPermissionDraft();
+const submittedDraftKey = document.querySelector("[data-submitted-permission-draft]")?.dataset.submittedPermissionDraft;
+if (existingDraft && existingDraft.key === submittedDraftKey) clearPermissionDraft();
+document.querySelector('[data-logout]')?.addEventListener("submit", clearPermissionDraft);
+
 const permissionForm = document.querySelector("[data-permission-form]");
 if (permissionForm instanceof HTMLFormElement) {
     const notice = permissionForm.querySelector("[data-connection-notice]");
     const evidence = permissionForm.querySelector('input[type="file"]');
     const fileStatus = permissionForm.querySelector("[data-file-status]");
-    const updateConnection = () => { notice.hidden = navigator.onLine; };
+    const reason = permissionForm.elements.namedItem("reason");
+    const draftKey = permissionForm.dataset.permissionForm;
+    let hasDraft = existingDraft?.key === draftKey;
+    if (hasDraft && !reason.value && !reason.matches(":disabled")) {
+        reason.value = existingDraft.text;
+        permissionForm.querySelector("[data-draft-recovered]").hidden = false;
+    }
+    const saveDraft = () => {
+        if (reason.matches(":disabled")) return;
+        if (!reason.value.trim()) {
+            if (hasDraft) clearPermissionDraft();
+            hasDraft = false;
+            return;
+        }
+        try {
+            sessionStorage.setItem(draftStorageKey, JSON.stringify({
+                key: draftKey,
+                text: reason.value.slice(0, 2000),
+                expiresAt: Date.now() + 15 * 60 * 1000,
+            }));
+            hasDraft = true;
+        } catch {
+            // The original text remains in the open form.
+        }
+    };
+    const updateConnection = () => {
+        notice.hidden = navigator.onLine;
+        if (!navigator.onLine) saveDraft();
+    };
+    reason.addEventListener("input", () => {
+        if (hasDraft || !navigator.onLine) saveDraft();
+    });
     window.addEventListener("offline", updateConnection);
     window.addEventListener("online", updateConnection);
     updateConnection();
     permissionForm.addEventListener("submit", (event) => {
         if (!navigator.onLine) {
             event.preventDefault();
+            saveDraft();
             notice.focus();
         }
     });
