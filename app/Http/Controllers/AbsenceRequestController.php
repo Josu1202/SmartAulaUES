@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Attendance\AbsenceWorkflow;
+use App\Enums\Role;
+use App\Enums\SessionState;
 use App\Models\AbsenceRequest;
 use App\Models\ClassSession;
+use App\Queries\CalendarSessions;
 use App\Queries\OfferingCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +35,26 @@ class AbsenceRequestController extends Controller
     {
         Gate::authorize('create', [AbsenceRequest::class, $session]);
 
-        return view('attendance.requests.form', ['session' => $session->load('offering.subject')]);
+        return view('attendance.requests.form', [
+            'session' => $session->load('offering.subject'),
+            'draftKey' => hash('sha256', request()->session()->token().':'.$session->id),
+        ]);
+    }
+
+    public function eligible(Request $request, CalendarSessions $calendar): View
+    {
+        $student = $request->user();
+        abort_unless($student->role === Role::Student, 403);
+        $sessions = $calendar->forStudent(ClassSession::query(), $student)
+            ->whereNotIn('state', [SessionState::Cancelled->value, SessionState::Unstarted->value])
+            ->whereHas('period', fn ($period) => $period->where('state', 'open'))
+            ->whereHas('offering', fn ($group) => $group->current())
+            ->whereDoesntHave('absenceRequests', fn ($requests) => $requests->whereHas('enrollment', fn ($enrollment) => $enrollment->visibleTo($student)))
+            ->whereDoesntHave('attendances', fn ($records) => $records->where('status', 'present')
+                ->whereHas('enrollment', fn ($enrollment) => $enrollment->visibleTo($student)))
+            ->with('offering.subject')->orderByDesc('starts_at')->orderByDesc('id')->paginate(15);
+
+        return view('attendance.requests.eligible', compact('sessions'));
     }
 
     public function store(Request $request, ClassSession $session, AbsenceWorkflow $workflow): RedirectResponse
@@ -41,7 +63,9 @@ class AbsenceRequestController extends Controller
         $data = $request->validate(['reason' => ['required', 'string', 'min:10', 'max:2000'], 'evidence' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.config('attendance.evidence_max_kilobytes')]]);
         $record = $workflow->submit($request->user(), $session, $data['reason'], $data['evidence'] ?? null);
 
-        return to_route('requests.show', $record)->with('status', 'Solicitud enviada al docente.');
+        return to_route('requests.show', $record)
+            ->with('status', 'Solicitud enviada al docente.')
+            ->with('submitted_permission_draft', hash('sha256', $request->session()->token().':'.$session->id));
     }
 
     public function show(AbsenceRequest $absenceRequest): View

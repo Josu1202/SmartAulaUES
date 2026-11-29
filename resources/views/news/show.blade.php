@@ -21,7 +21,9 @@
         <p class="text-secondary">
             {{ $news->offering ? $news->offering->subject->name.' · Grupo '.$news->offering->group_code : 'Ciclo '.$news->cycle?->code }}
 
-            · {{ $news->published_at?->timezone(config('smartaulaues.display_timezone'))->format('d/m/Y H:i') ?? 'Borrador' }}
+            @if($news->published_at)
+                · Publicada el {{ $news->published_at->timezone(config('smartaulaues.display_timezone'))->format('d/m/Y H:i') }} (hora de El Salvador)
+            @endif
 
             · {{ $news->author->name }}
 

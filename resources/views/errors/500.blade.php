@@ -11,7 +11,7 @@
     <main class="card empty-panel"><x-logo /><span class="error-code">500</span>
         <h1>No pudimos completar la solicitud</h1>
         <p>Inténtalo nuevamente. Si el problema continúa, consulta a coordinación.</p><a class="btn btn-primary"
-            href="{{ url('/') }}">Ir al inicio</a>
+            href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Ir al inicio' : 'Iniciar sesión' }}</a>
     </main>
 </body>
 

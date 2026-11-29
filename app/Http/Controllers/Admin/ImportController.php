@@ -32,7 +32,7 @@ class ImportController extends Controller
             $preview = null;
         }
         if ($request->filled('preview') && ! $preview) {
-            $previewMessage = 'La revisión expiró, ya fue confirmada o no pertenece a esta sesión. Carga el archivo nuevamente.';
+            $previewMessage = 'La revisión expiró, ya fue confirmada o no pertenece a esta sesión. Inicia una nueva revisión.';
         }
         $review = $preview ? $importer->review($preview['kind'], $preview['rows'], $preview['offering_id'] ? Offering::with('cycle')->find($preview['offering_id']) : null) : null;
         $offerings = Offering::where('active', true)->with('cycle', 'subject')->whereHas('cycle', fn ($q) => $q->where('status', '!=', 'closed'))->orderBy('id')->get();
@@ -60,13 +60,13 @@ class ImportController extends Controller
             'kind' => ['required', Rule::in(array_keys(CsvImporter::HEADERS))],
             'file' => ['required', 'file', 'max:1024', 'extensions:csv,txt'],
             'offering_id' => [Rule::requiredIf($request->input('kind') === 'enrollments'), 'nullable', 'integer', 'exists:offerings,id'],
-            'initial_password' => [Rule::requiredIf(in_array($request->input('kind'), ['users', 'students', 'teachers'])), 'nullable', 'string', 'min:12', 'max:128', new PasswordByteLimit, 'confirmed'],
+            'initial_password' => ['nullable', 'string', 'min:12', 'max:128', new PasswordByteLimit, 'confirmed'],
         ]);
         $rows = $importer->read($data['file'], $data['kind']);
         $preview = [
             'owner_id' => $request->user()->id, 'kind' => $data['kind'], 'rows' => $rows,
             'offering_id' => $data['kind'] === 'enrollments' ? (int) $data['offering_id'] : null,
-            'password_hash' => in_array($data['kind'], ['users', 'students', 'teachers']) ? Hash::make($data['initial_password']) : null,
+            'password_hash' => isset($data['initial_password']) && in_array($data['kind'], ['users', 'students', 'teachers']) ? Hash::make($data['initial_password']) : null,
             'nonce' => Str::random(40), 'expires_at' => now()->addMinutes(15)->timestamp,
         ];
 
@@ -80,6 +80,10 @@ class ImportController extends Controller
         $preview = $request->session()->get('academic_imports.'.$request->input('nonce'));
         if (! $preview || $preview['owner_id'] !== $request->user()->id || $preview['expires_at'] <= now()->timestamp || ! hash_equals($preview['nonce'], $request->input('nonce'))) {
             throw ValidationException::withMessages(['file' => 'La revisión expiró o ya fue confirmada. Vuelve a cargar el CSV.']);
+        }
+        if ($preview['password_hash'] === null && in_array($preview['kind'], ['users', 'students', 'teachers'])) {
+            $credentials = $request->validate(['initial_password' => ['required', 'string', 'min:12', 'max:128', new PasswordByteLimit, 'confirmed']]);
+            $preview['password_hash'] = Hash::make($credentials['initial_password']);
         }
         $count = $importer->confirm($request->user(), $preview);
         $request->session()->forget('academic_imports.'.$preview['nonce']);
@@ -106,7 +110,7 @@ class ImportController extends Controller
         foreach (array_values($data['students']) as $i => $student) {
             $rows[] = ['line' => $i + 2, 'fields' => ['name' => trim($student['name']), 'email' => trim($student['email']), 'student_code' => trim($student['student_code']), 'entry_year' => (string) $data['entry_year'], 'study_year' => (string) $data['study_year']]];
         }
-        $preview = ['owner_id' => $request->user()->id, 'kind' => 'students', 'rows' => $rows, 'offering_id' => null, 'password_hash' => Hash::make($data['initial_password']), 'nonce' => Str::random(40), 'expires_at' => now()->addMinutes(15)->timestamp];
+        $preview = ['owner_id' => $request->user()->id, 'kind' => 'students', 'source' => 'manual', 'rows' => $rows, 'offering_id' => null, 'password_hash' => Hash::make($data['initial_password']), 'nonce' => Str::random(40), 'expires_at' => now()->addMinutes(15)->timestamp];
 
         return $this->storePreview($request, $preview, $importer);
     }
@@ -122,6 +126,6 @@ class ImportController extends Controller
         $request->session()->put('academic_imports', $reviews);
         $request->session()->put('academic_import_id', $preview['nonce']);
 
-        return to_route('admin.imports.index', ['preview' => $preview['nonce']]);
+        return to_route('admin.imports.index', ['preview' => $preview['nonce']])->withFragment('csv-preview');
     }
 }

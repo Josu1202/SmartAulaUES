@@ -20,9 +20,12 @@
             </div>
         </div>
     </div>
-    <div class="card mb-4"><div class="card-header d-flex justify-content-between flex-wrap"><h2 class="card-title">Cómputos del grupo</h2>@can('create', \App\Models\AssessmentPeriod::class)@if($offering->active && $offering->cycle->status !== 'closed')<a class="btn btn-sm btn-primary" href="{{ route('admin.offerings.periods.create', $offering) }}">Crear cómputo</a>@endif @endcan</div>
-        <div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Cómputo</th><th>Inicio</th><th>Fin</th><th>Estado</th>@can('update', $offering)<th>Acciones</th>@endcan</tr></thead><tbody>
-            @forelse($offering->periods->sortBy('number') as $period)<tr><td><strong>Cómputo {{ $period->number }}</strong></td><td>{{ $period->starts_on->format('d/m/Y') }}</td><td>{{ $period->ends_on->format('d/m/Y') }}</td><td><span class="badge-soft">{{ ['open' => 'Abierto', 'closing' => 'En cierre', 'closed' => 'Cerrado'][$period->state] }}</span></td>@can('update', $offering)<td><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.periods.edit', [$offering, $period]) }}">{{ $offering->active && $period->state === 'open' && $offering->cycle->status !== 'closed' ? 'Editar' : 'Consultar' }}</a></td>@endcan</tr>
+    <div class="card mb-4"><div class="card-header d-flex justify-content-between flex-wrap"><h2 class="card-title">Cómputos del grupo</h2>@can('create', \App\Models\AssessmentPeriod::class)@if($offering->cycle_format_id === null && $offering->active && $offering->cycle->status !== 'closed')<a class="btn btn-sm btn-primary" href="{{ route('admin.offerings.periods.create', $offering) }}">Crear cómputo</a>@endif @endcan</div>
+        @if($offering->cycle_format_id !== null)
+            <p class="card-body mb-0 text-secondary">Este grupo usa el calendario de un formato de ciclo. Aquí puedes consultar sus cómputos.</p>
+        @endif
+        <div class="table-responsive"><table class="table table-vcenter mobile-records"><thead><tr><th>Cómputo</th><th>Inicio</th><th>Fin</th><th>Estado</th>@can('update', $offering)<th>Acciones</th>@endcan</tr></thead><tbody>
+            @forelse($offering->periods->sortBy('number') as $period)<tr><td><strong>Cómputo {{ $period->number }}</strong></td><td>{{ $period->starts_on->format('d/m/Y') }}</td><td>{{ $period->ends_on->format('d/m/Y') }}</td><td><span class="badge-soft">{{ ['open' => 'Abierto', 'closing' => 'En cierre', 'closed' => 'Cerrado'][$period->state] }}</span></td>@can('update', $offering)<td><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.periods.edit', [$offering, $period]) }}">{{ $offering->cycle_format_id === null && $offering->active && $period->state === 'open' && $offering->cycle->status !== 'closed' ? 'Editar' : 'Consultar' }}</a></td>@endcan</tr>
             @empty<tr><td colspan="5" class="text-secondary text-center">Sin cómputos definidos.</td></tr>@endforelse
         </tbody></table></div>
     </div>
@@ -32,7 +35,7 @@
             @can('manage', $offering)@if($offering->active && $offering->cycle->status !== 'closed')<a class="btn btn-sm btn-primary" href="{{ route('offerings.sessions.create', $offering) }}">Programar sesión</a>@endif @endcan
         </div>
         <div class="table-responsive">
-            <table class="table table-vcenter">
+            <table class="table table-vcenter mobile-records">
                 <thead>
                     <tr>
                         <th>Fecha y hora</th>

@@ -46,15 +46,20 @@ final class AcademicTimelineController extends Controller
         $enrollments = (clone $base)->with(['offering.subject', 'offering.cycle'])
             ->orderByDesc('id')->paginate(12)->withQueryString();
         $selection = isset($data['enrollment_id'])
-            ? (clone $base)->with('offering')->findOrFail((int) $data['enrollment_id'])
+            ? (clone $base)->with(['offering.subject', 'offering.cycle'])->findOrFail((int) $data['enrollment_id'])
             : $enrollments->getCollection()->first();
         $periods = $selection?->offering->periods()->orderBy('number')->get() ?? collect();
+        $applicable = $periods->filter(fn ($period) => $period->ends_on >= $selection->active_from
+            && ($selection->active_to === null || $period->starts_on <= $selection->active_to));
+        $today = now(config('smartaulaues.display_timezone'))->toDateString();
         $selectedPeriod = isset($data['period_id'])
             ? $selection?->offering->periods()->findOrFail((int) $data['period_id'])
-            : $periods->first();
+            : ($applicable->first(fn ($period) => $period->starts_on->toDateString() <= $today && $period->ends_on->toDateString() >= $today)
+                ?? $applicable->first() ?? $periods->first());
         abort_if(isset($data['period_id']) && $selectedPeriod === null, 404);
-        $calculation = $selection && $selectedPeriod
-            ? $summary->forEnrollment($actor, $selection, $selectedPeriod)
+        $outsideEnrollment = $selectedPeriod !== null && ! $applicable->contains('id', $selectedPeriod->id);
+        $calculation = $selectedPeriod && (! $outsideEnrollment || $selectedPeriod->state === 'closed')
+            ? $summary->forEnrollment($actor, $selection, $selectedPeriod, allowMissingSnapshotRow: true)
             : null;
         $historyFacts = null;
         if ($calculation !== null) {
@@ -71,7 +76,7 @@ final class AcademicTimelineController extends Controller
         return view('academic.timeline.history', [
             'groups' => null, 'enrollments' => $enrollments, 'selection' => $selection,
             'periods' => $periods, 'selectedPeriod' => $selectedPeriod,
-            'calculation' => $calculation, 'historyFacts' => $historyFacts,
+            'calculation' => $calculation, 'historyFacts' => $historyFacts, 'outsideEnrollment' => $outsideEnrollment,
             'cycles' => $this->cycles($actor), 'cycleId' => $cycleId,
         ]);
     }

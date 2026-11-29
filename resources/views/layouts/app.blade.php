@@ -21,7 +21,7 @@
                         name="menu" /></button><span class="topbar-crumb">Espacio
                     académico<span>/</span><strong>@yield('title', 'Inicio')</strong></span></div>
             <div class="d-flex align-items-center gap-3"><span
-                    class="demo-pill">Campus</span>
+                    class="demo-pill d-none d-sm-inline-flex">Campus</span>
                 <div class="dropdown"><button class="user-menu" type="button"
                         aria-label="Menú de {{ auth()->user()->name }}" data-bs-toggle="dropdown"
                         aria-expanded="false"><span
@@ -30,7 +30,7 @@
                     <div class="dropdown-menu dropdown-menu-end"><a class="dropdown-item"
                             href="{{ route('profile') }}"><x-icon name="user" class="me-2" />Mi cuenta</a>
                         <a class="dropdown-item" href="{{ route('help.index') }}"><x-icon name="help" class="me-2" />Ayuda</a>
-                        <form method="POST" action="{{ route('logout') }}"><input type="hidden" name="_form" value="{{ hash('sha256', 'layouts/app.blade.php:1'.'|'.(route('logout'))) }}">@csrf<button class="dropdown-item"
+                        <form data-logout method="POST" action="{{ route('logout') }}"><input type="hidden" name="_form" value="{{ hash('sha256', 'layouts/app.blade.php:1'.'|'.(route('logout'))) }}">@csrf<button class="dropdown-item"
                                 type="submit"><x-icon name="logout" class="me-2" />Cerrar sesión</button></form>
                     </div>
                 </div>
@@ -48,6 +48,7 @@
                     @endforeach
                 </div>
             @endif
+            <p class="alert alert-warning" data-offline-warning role="status" tabindex="-1" hidden>Estás sin conexión. Mantén esta página abierta para conservar los campos y vuelve a enviar cuando se restablezca la conexión.</p>
             @yield('content')
         </main>
         <footer class="smartaulaues-footer"><span>Asistencia académica universitaria</span><span>{{ config('smartaulaues.name') }} ·

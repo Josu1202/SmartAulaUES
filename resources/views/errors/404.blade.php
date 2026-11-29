@@ -10,8 +10,7 @@
 <body class="error-page">
     <main class="card empty-panel"><x-logo /><span class="error-code">404</span>
         <h1>Página no encontrada</h1>
-        <p>La dirección solicitada no está disponible.</p><a class="btn btn-primary" href="{{ url('/') }}">Ir al
-            inicio</a>
+        <p>La dirección solicitada no está disponible.</p><a class="btn btn-primary" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Ir al inicio' : 'Iniciar sesión' }}</a>
     </main>
 </body>
 

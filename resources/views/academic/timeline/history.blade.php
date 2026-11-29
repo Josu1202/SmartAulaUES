@@ -13,16 +13,17 @@
     </div>
 </form>
 @if($enrollments !== null)
-    <div class="card mb-4"><div class="card-header"><h2 class="card-title">Mis inscripciones</h2></div><div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>Ciclo / materia</th><th>Grupo</th><th>Vigencia</th><th>Consultar</th></tr></thead><tbody>
+    <div class="card mb-4"><div class="card-header"><h2 class="card-title">Mis inscripciones</h2></div><div class="table-responsive"><table class="table table-vcenter mobile-records"><thead><tr><th>Ciclo / materia</th><th>Grupo</th><th>Vigencia</th><th>Consultar</th></tr></thead><tbody>
     @forelse($enrollments as $item)<tr>
         <td>{{ $item->offering->cycle->code }} · {{ $item->offering->subject->name }}</td><td>{{ $item->offering->group_code }}</td>
         <td>{{ $item->active_from->format('d/m/Y') }} — {{ $item->active_to?->format('d/m/Y') ?? 'Sin retiro' }}</td>
-        <td><a href="{{ route('history.index', array_filter(['cycle_id' => $cycleId, 'enrollment_id' => $item->id])) }}">Ver cómputos</a></td>
+        <td><a href="{{ route('history.index', array_filter(['cycle_id' => $cycleId, 'enrollment_id' => $item->id])) }}" aria-label="Ver cómputos de {{ $item->offering->subject->name }}, grupo {{ $item->offering->group_code }}">Ver cómputos</a></td>
     </tr>@empty<tr><td colspan="4">No tienes inscripciones para este ciclo.</td></tr>@endforelse
     </tbody></table></div><div class="card-footer">{{ $enrollments->links() }}</div></div>
     @if($selection)
         <div class="card mb-4"><div class="card-body"><h2 class="h3">Resultado personal por cómputo</h2>
-        <p class="text-secondary">Los cierres usan el snapshot histórico verificado; los cómputos abiertos muestran resultados en revisión.</p>
+        <p class="text-secondary">Un cierre muestra el resultado guardado al cerrar el cómputo; los cómputos abiertos muestran resultados en revisión.</p>
+        <p>{{ $selection->offering->subject->name }} · Grupo {{ $selection->offering->group_code }}@if($selectedPeriod) · Cómputo {{ $selectedPeriod->number }}@endif</p>
         <nav class="d-flex flex-wrap gap-2" aria-label="Elegir cómputo">
             @foreach($periods as $period)<a class="btn btn-sm {{ $selectedPeriod?->id === $period->id ? 'btn-primary' : 'btn-outline-dark' }}" href="{{ route('history.index', ['enrollment_id' => $selection->id, 'period_id' => $period->id, 'cycle_id' => $cycleId]) }}">Cómputo {{ $period->number }}</a>@endforeach
         </nav>
@@ -33,7 +34,7 @@
                 · <strong>Elegibles:</strong> {{ $counts['eligible'] ?? 0 }}
                 · <strong>Asistencia:</strong> {{ $calculation['percentage'] === null ? 'No aplicable' : $calculation['percentage'].' %' }}
             </p>
-            @if(($counts['eligible'] ?? 0) === 0)<p class="alert alert-info">No existen sesiones evaluables dentro de la vigencia de tu inscripción. No corresponde mostrar 0 % ni 100 %.</p>@endif
+            @if(($counts['eligible'] ?? 0) === 0)<p class="alert alert-info">No existen sesiones evaluables durante tu inscripción.</p>@endif
             <div class="table-responsive" tabindex="0" role="region" aria-label="Resultados de mis sesiones"><table class="table table-vcenter"><thead><tr><th>Sesión</th><th>Estado</th><th>Asistencia</th><th>Permiso</th><th>Detalle</th></tr></thead><tbody>
                 @forelse($historyFacts as $fact)
                     <tr><td>{{ \Carbon\CarbonImmutable::parse($fact['starts_at'])->timezone(config('smartaulaues.display_timezone'))->format('d/m/Y H:i') }}</td>
@@ -44,7 +45,7 @@
                 @empty<tr><td colspan="5">Sin sesiones dentro de tu vigencia.</td></tr>@endforelse
             </tbody></table></div>
             {{ $historyFacts->links() }}
-        @else<p class="text-secondary mt-3">No hay resultados para este cómputo.</p>@endif
+        @else<p class="text-secondary mt-3">{{ $outsideEnrollment ? 'Tu inscripción queda fuera de las fechas de este cómputo. Elige otro cómputo para consultar tus resultados.' : ($selectedPeriod ? 'El cierre se guardó sin esta inscripción. Puedes consultar otro cómputo.' : 'Este grupo todavía no tiene cómputos.') }}</p>@endif
         </div></div>
     @endif
 @else

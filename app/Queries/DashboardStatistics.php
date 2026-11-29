@@ -290,8 +290,15 @@ class DashboardStatistics
         $groups = $groups === null ? Offering::query()->current() : clone $groups;
         $groups->visibleTo($user);
         $ids = (clone $groups)->reorder()->select('offerings.id');
-        $sessions = ClassSession::whereIn('offering_id', $ids)->selectRaw('state, count(*) as total')->groupBy('state')->pluck('total', 'state');
+        $sessionQuery = ClassSession::whereIn('offering_id', $ids);
+        if ($user->role === Role::Student) {
+            app(CalendarSessions::class)->forStudent($sessionQuery, $user);
+        }
+        $sessions = (clone $sessionQuery)->selectRaw('state, count(*) as total')->groupBy('state')->pluck('total', 'state');
         $attendances = Attendance::whereIn('offering_id', $ids)->whereHas('session', fn ($q) => $q->whereIn('state', ['in_progress', 'completed']))->whereHas('enrollment', fn ($q) => $q->visibleTo($user));
+        if ($user->role === Role::Student) {
+            $attendances->whereIn('session_id', $sessionQuery->select('class_sessions.id'));
+        }
         $results = (clone $attendances)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $methods = (clone $attendances)->where('status', 'present')->whereNotNull('method')->selectRaw('method, count(*) as total')->groupBy('method')->pluck('total', 'method');
         $years = $user->role === Role::Coordinator ? User::where('role', 'student')->where('active', true)->selectRaw('study_year, graduated, count(*) as total')->groupBy('study_year', 'graduated')->orderBy('study_year')->get()->mapWithKeys(fn ($row) => [$row->graduated ? 'Egresados' : ($row->study_year ? $row->study_year.'º año' : 'Sin asignar') => $row->total])->all() : [];
@@ -300,5 +307,46 @@ class DashboardStatistics
             'results' => ['Presentes' => (int) ($results['present'] ?? 0), 'Ausentes' => (int) ($results['absent'] ?? 0), 'Justificadas' => (int) ($results['justified'] ?? 0)],
             'methods' => ['NFC' => (int) ($methods['nfc'] ?? 0), 'Etiqueta compartida (declarado)' => (int) ($methods['nfc_tag'] ?? 0), 'QR' => (int) ($methods['qr'] ?? 0), 'Enlace' => (int) ($methods['link'] ?? 0), 'Manual' => (int) ($methods['manual'] ?? 0)], 'years' => $years,
             'pending_requests' => AbsenceRequest::whereIn('offering_id', $ids)->where('status', 'pending')->whereHas('enrollment', fn ($q) => $q->visibleTo($user))->count()];
+    }
+
+    public function studentCurrentAttendance(User $student, Builder $groups, AttendanceSummary $summary): array
+    {
+        $today = now(config('smartaulaues.display_timezone'))->toDateString();
+        $groups = (clone $groups)->with(['periods' => fn ($periods) => $periods
+            ->where('starts_on', '<=', $today)->where('ends_on', '>=', $today)->orderBy('number')])
+            ->orderBy('offerings.id')->get();
+
+        $eligible = 0;
+        $credited = 0;
+        $incomplete = false;
+        $byGroup = [];
+        foreach ($groups as $group) {
+            $period = $group->periods->first();
+            if ($period === null) {
+                continue;
+            }
+            $results = $summary->forOffering($student, $group, $period->id);
+            $calculation = $results['rows']->first()['calculation'] ?? null;
+            $counts = $calculation['counts'] ?? [];
+            $status = $results['snapshotError'] !== null ? 'incomplete' : ($calculation['state'] ?? 'no_sessions');
+            $byGroup[$group->id] = [
+                'period' => $period,
+                'percentage' => $calculation['percentage'] ?? null,
+                'belowMinimum' => ($calculation['meets_minimum'] ?? null) === false,
+                'eligible' => $counts['eligible'] ?? 0,
+                'recorded' => ($counts['present'] ?? 0) + ($counts['justified'] ?? 0) + ($counts['absent'] ?? 0) + ($counts['inconsistent'] ?? 0),
+                'status' => $status,
+            ];
+            $eligible += $calculation['fraction']['denominator'] ?? 0;
+            $credited += $calculation['fraction']['numerator'] ?? 0;
+            $incomplete = $incomplete || in_array($status, ['incomplete', 'policy_unavailable'], true);
+        }
+
+        return [
+            'byGroup' => $byGroup,
+            'percentage' => $eligible > 0 && ! $incomplete ? number_format(100 * $credited / $eligible, 2, '.', '') : null,
+            'belowMinimum' => $eligible > 0 && ! $incomplete && 4 * $credited < 3 * $eligible,
+            'incomplete' => $incomplete,
+        ];
     }
 }

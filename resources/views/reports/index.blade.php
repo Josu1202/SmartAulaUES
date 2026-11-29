@@ -8,9 +8,9 @@
     <section class="card mb-4" aria-labelledby="reports-heading">
         <div class="card-header"><h2 class="card-title" id="reports-heading">Versiones certificadas</h2></div>
         <div class="card-body">
-            <p class="text-secondary">Los PDF y CSV se generan desde el snapshot conservado. Si están pendientes, un worker debe procesar la cola «reports».</p>
+            <p class="text-secondary">Los archivos se preparan a partir de la versión de cierre. Cuando estén listos, aparecerá la opción de descarga.</p>
             <div class="table-responsive" tabindex="0" role="region" aria-label="Reportes por cómputo">
-                <table class="table table-vcenter">
+                <table class="table table-vcenter mobile-records">
                     <thead><tr><th>Ciclo y materia</th><th>Grupo / Cómputo</th><th>Versión</th><th>Estado</th><th>PDF</th><th>CSV</th></tr></thead>
                     <tbody>
                         @forelse($versions as $version)
@@ -45,7 +45,7 @@
                                     @if($version->pdf_path !== null)
                                         <a class="btn btn-sm btn-outline-dark" href="{{ route('reports.download', $version) }}">Descargar PDF</a>
                                     @elseif($pdfPending)
-                                        <span class="text-secondary" role="status">PDF pendiente</span>
+                                        <span class="text-secondary" role="status">PDF pendiente de preparación</span>
                                     @elseif($pdfProcessing)
                                         <span class="text-secondary" role="status">Generando PDF</span>
                                     @else
@@ -64,7 +64,7 @@
                                     @if($version->csv_path !== null)
                                         <a class="btn btn-sm btn-outline-dark" href="{{ route('reports.csv.download', $version) }}">Descargar CSV</a>
                                     @elseif($csvPending)
-                                        <span class="text-secondary" role="status">CSV pendiente</span>
+                                        <span class="text-secondary" role="status">CSV pendiente de preparación</span>
                                     @elseif($csvProcessing)
                                         <span class="text-secondary" role="status">Generando CSV</span>
                                     @else

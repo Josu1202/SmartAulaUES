@@ -2,9 +2,11 @@
     $trendWeeks = $absenceRanking['weekly_trend'] ?? [];
 @endphp
 <section class="card mb-4" id="teacher-weekly-trend" aria-labelledby="teacher-weekly-trend-heading">
-    <div class="card-header">
+    <div class="card-header flex-column flex-sm-row align-items-start gap-2">
         <h2 class="card-title" id="teacher-weekly-trend-heading">Tendencia semanal de asistencia</h2>
-        <span class="badge-soft">Grupo y cómputo seleccionados</span>
+        @if($absenceRanking['group'] && $absenceRanking['period'])
+            <span class="text-secondary">{{ $absenceRanking['group']->subject->name }} · Grupo {{ $absenceRanking['group']->group_code }} · Cómputo {{ $absenceRanking['period']->number }}</span>
+        @endif
     </div>
     <div class="card-body">
         @if($absenceRanking['date_filter']['from'] !== null || $absenceRanking['date_filter']['to'] !== null)

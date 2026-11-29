@@ -56,8 +56,31 @@ final class HttpErrors
         $headers = $exception instanceof HttpExceptionInterface ? $exception->getHeaders() : [];
         $headers['Cache-Control'] = 'no-store';
 
-        return $json ? response()->json(['message' => $message], $status, $headers)
-            : response()->view('errors.request', compact('status', 'message'), $status, $headers);
+        if ($json) {
+            return response()->json(['message' => $message], $status, $headers);
+        }
+        $origin = $request->user() ? self::sectionOrigin($request) : null;
+
+        return response()->view('errors.request', compact('status', 'message', 'origin'), $status, $headers);
+    }
+
+    private static function sectionOrigin(Request $request): ?string
+    {
+        $referrer = parse_url((string) $request->headers->get('referer'));
+        $base = parse_url($request->getSchemeAndHttpHost());
+        foreach (['scheme', 'host', 'port'] as $part) {
+            if (($referrer[$part] ?? null) !== ($base[$part] ?? null)) {
+                return null;
+            }
+        }
+        foreach (['offerings.index', 'calendar.index', 'sessions.index', 'history.index', 'requests.index', 'news.index'] as $section) {
+            $path = route($section, absolute: false);
+            if (($referrer['path'] ?? null) === $path && $request->getPathInfo() !== $path) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 
     public static function report(Throwable $exception): bool

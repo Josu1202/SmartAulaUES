@@ -851,12 +851,12 @@ fieldset { min-width: 0; }
 .filter-search > .icon {
     position: absolute;
     left: 12px;
-    top: 10px;
+    bottom: 10px;
     color: #aaa;
     width: 17px;
     height: 17px;
 }
-.filter-search input {
+.filter-search:has(> .icon) input {
     padding-left: 37px;
 }
 .filter-bar .form-select {
@@ -938,7 +938,7 @@ fieldset { min-width: 0; }
 }
 .terminal-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 25px;
     align-items: start;
 }
@@ -1173,9 +1173,9 @@ fieldset { min-width: 0; }
 .login-help {
     display: flex;
     gap: 12px;
-    color: #8b8b8b;
-    padding-top: 25px;
-    margin-top: 26px;
+    color: #595959;
+    padding-top: 16px;
+    margin-top: 18px;
     border-top: 1px solid #ededed;
 }
 .login-help .icon {
@@ -1184,7 +1184,7 @@ fieldset { min-width: 0; }
     margin-top: 3px;
 }
 .login-help p {
-    font-size: 11px;
+    font-size: 14px;
     line-height: 1.7;
     margin: 0;
 }
@@ -1192,7 +1192,7 @@ fieldset { min-width: 0; }
     display: block;
     text-align: center;
     font-size: 10px;
-    color: #aaa;
+    color: #595959;
     margin-top: 45px;
 }
 .error-page {
@@ -1377,8 +1377,8 @@ fieldset { min-width: 0; }
         display: none;
     }
     .dashboard-hero {
-        padding: 26px;
-        min-height: 211px;
+        padding: 18px;
+        min-height: 0;
     }
     .dashboard-hero h2 {
         font-size: 25px;
@@ -1448,8 +1448,8 @@ fieldset { min-width: 0; }
         grid-template-columns: 1fr;
     }
     .login-story {
-        padding: 29px 30px;
-        min-height: 320px;
+        padding: 16px 24px;
+        min-height: 0;
     }
     .login-story h1 {
         font-size: 38px;
@@ -1464,7 +1464,7 @@ fieldset { min-width: 0; }
         display: block;
     }
     .login-story-copy {
-        padding: 25px 0 12px;
+        display: none;
     }
     .login-story-copy p {
         font-size: 12px;
@@ -1482,7 +1482,7 @@ fieldset { min-width: 0; }
         font-size: 24px;
     }
     .login-form-area {
-        padding: 35px 27px 45px;
+        padding: 24px 24px 32px;
     }
     .login-form-wrap > .demo-pill {
         margin-bottom: 22px;
@@ -1584,7 +1584,65 @@ legend {
 /* B01: matriz de asistencia accesible, sin modificar estilos académicos globales. */
 #attendance-matrix { scroll-margin-top: 100px; }
 .attendance-matrix-table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; }
-.attendance-matrix-table .matrix-student-col { min-width: 190px; max-width: 250px; position: sticky; left: 0; z-index: 1; background: var(--surface, #1a1a1a); }
+.attendance-matrix-table .matrix-student-col { min-width: 190px; max-width: 250px; position: sticky; left: 0; z-index: 1; background: var(--tblr-bg-surface, #fff); color: var(--tblr-body-color); }
+
+@media (max-width: 575.98px) {
+    .terminal-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .terminal-grid > .card {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-data {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: .35rem;
+    }
+
+    .profile-data dd + dt {
+        margin-top: .6rem;
+    }
+
+    .mobile-records thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .mobile-records,
+    .mobile-records tbody,
+    .mobile-records tr,
+    .mobile-records td {
+        display: block;
+    }
+
+    .mobile-records tr {
+        padding: .75rem 1rem;
+        border-bottom: 1px solid var(--tblr-border-color);
+    }
+
+    .mobile-records td {
+        padding: .2rem 0;
+        border: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    [data-attendance-results] tr > :first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        min-width: 7rem;
+        max-width: 8rem;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        background: var(--tblr-bg-surface, #fff);
+    }
+}
 .attendance-matrix-table thead .matrix-student-col { z-index: 2; }
 .attendance-matrix-table .matrix-session-col { min-width: 125px; max-width: 180px; font-size: 0.875rem; text-align: center; white-space: normal; }
 .attendance-matrix-table .matrix-result { font-weight: 600; }

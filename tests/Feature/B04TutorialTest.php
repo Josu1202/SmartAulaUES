@@ -21,7 +21,7 @@ final class B04TutorialTest extends TestCase
         $this->login($coordinator)->get(route('help.index'))->assertOk()
             ->assertSee('data-tour-auto', false)
             ->assertSee('Directorios')->assertSee('Formatos de ciclos')
-            ->assertSee('Cierres académicos')->assertSee('Reportes y versiones');
+            ->assertSee('Cierres académicos')->assertSee('Reportes de cómputos');
         $this->assertCount(5, app(TutorialCatalog::class)->forRole($coordinator->role));
     }
 
