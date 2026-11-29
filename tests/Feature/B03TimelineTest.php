@@ -20,6 +20,7 @@ final class B03TimelineTest extends TestCase
             ->assertSee('Ir al inicio')->assertDontSee('Iniciar sesión');
         $this->get('/pagina-inexistente-qa', ['Referer' => 'https://outside.example.test/calendar'])
             ->assertNotFound()->assertDontSee('Volver a la sección anterior');
+        $this->getJson('/api/pagina-inexistente-qa')->assertNotFound();
     }
 
     private function login(User $actor): static

@@ -154,3 +154,7 @@ Route::middleware(['auth', 'active', 'auth.session', 'password.changed'])->group
     });
     Route::get('/teacher/terminal', TerminalController::class)->middleware('role:coordinator,teacher')->name('terminal.index');
 });
+
+// Keep the web session available on unknown pages so the recovery links can use it.
+Route::fallback(fn () => abort(404))
+    ->where('fallbackPlaceholder', '(?!api(?:/|$)|build(?:/|$)|storage(?:/|$)).*');
