@@ -47,6 +47,27 @@ class CsvImportTest extends TestCase
         $this->assertDatabaseCount('users', 1);
     }
 
+    public function test_csv_review_requires_the_initial_password_only_at_confirmation(): void
+    {
+        $this->actingAs(User::factory()->coordinator()->create());
+        $this->get('/admin/imports')->assertOk()->assertDontSee('name="initial_password"', false);
+        $response = $this->post('/admin/imports/preview', [
+            'kind' => 'users',
+            'file' => $this->csv("name,email,role,student_code\nDocente,new-teacher@example.test,teacher,\n"),
+        ])->assertSessionHasNoErrors()->assertRedirectContains('#csv-preview');
+        $preview = session('academic_imports.'.session('academic_import_id'));
+        $this->assertNull($preview['password_hash']);
+        $this->get($response->headers->get('Location'))->assertOk()->assertSee('section-new-accounts new-password');
+        $this->post('/admin/imports/confirm', ['nonce' => $preview['nonce']])->assertSessionHasErrors('initial_password');
+        $this->assertDatabaseCount('users', 1);
+        $this->post('/admin/imports/confirm', [
+            'nonce' => $preview['nonce'],
+            'initial_password' => 'Csv-password-2026!',
+            'initial_password_confirmation' => 'Csv-password-2026!',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue(Hash::check('Csv-password-2026!', User::where('email', 'new-teacher@example.test')->sole()->password));
+    }
+
     public function test_duplicate_rows_cannot_be_confirmed_even_with_a_forged_submit(): void
     {
         $this->actingAs(User::factory()->coordinator()->create());

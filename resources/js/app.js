@@ -184,3 +184,17 @@ if (permissionForm instanceof HTMLFormElement) {
 
 const preview = document.getElementById("csv-preview");
 if (preview && new URLSearchParams(location.search).has("preview")) preview.focus();
+
+const offlineWarning = document.querySelector("[data-offline-warning]");
+if (offlineWarning) {
+    const updateOfflineWarning = () => { offlineWarning.hidden = navigator.onLine; };
+    window.addEventListener("offline", updateOfflineWarning);
+    window.addEventListener("online", updateOfflineWarning);
+    updateOfflineWarning();
+    document.addEventListener("submit", (event) => {
+        if (navigator.onLine || event.target.matches("[data-permission-form]")) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        offlineWarning.focus();
+    }, true);
+}

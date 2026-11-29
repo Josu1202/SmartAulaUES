@@ -48,6 +48,7 @@
                     @endforeach
                 </div>
             @endif
+            <p class="alert alert-warning" data-offline-warning role="status" tabindex="-1" hidden>Estás sin conexión. Mantén esta página abierta para conservar los campos y vuelve a enviar cuando se restablezca la conexión.</p>
             @yield('content')
         </main>
         <footer class="smartaulaues-footer"><span>Asistencia académica universitaria</span><span>{{ config('smartaulaues.name') }} ·

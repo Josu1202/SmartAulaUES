@@ -65,7 +65,11 @@
 
     <p class="text-secondary">
         {{ $cycles->isEmpty() ? 'Seleccione un grupo para definir la audiencia.' : 'Seleccione un grupo o un ciclo como audiencia.' }}
-        Primero se guarda un borrador; publicar requiere una acción separada.
+        @if($news->published_at)
+            Publicada el {{ $news->published_at->timezone(config('smartaulaues.display_timezone'))->format('d/m/Y H:i') }} (hora de El Salvador).
+        @else
+            La fecha de publicación se registra al publicar la noticia y se muestra en hora de El Salvador.
+        @endif
     </p>
 
     <div class="d-flex gap-2">

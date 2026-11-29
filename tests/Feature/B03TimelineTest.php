@@ -12,6 +12,16 @@ use Tests\TestCase;
 
 final class B03TimelineTest extends TestCase
 {
+    public function test_error_page_offers_only_a_recognized_local_section_as_return(): void
+    {
+        $this->login(User::factory()->create());
+        $this->get('/pagina-inexistente-qa', ['Referer' => route('calendar.index').'?private=hidden'])
+            ->assertNotFound()->assertSee('href="/calendar"', false)->assertDontSee('private=hidden')
+            ->assertSee('Ir al inicio')->assertDontSee('Iniciar sesión');
+        $this->get('/pagina-inexistente-qa', ['Referer' => 'https://outside.example.test/calendar'])
+            ->assertNotFound()->assertDontSee('Volver a la sección anterior');
+    }
+
     private function login(User $actor): static
     {
         return $this->withSession(['password_hash_web' => $actor->password])->actingAs($actor);

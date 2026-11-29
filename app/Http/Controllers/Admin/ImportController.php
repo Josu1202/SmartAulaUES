@@ -60,13 +60,13 @@ class ImportController extends Controller
             'kind' => ['required', Rule::in(array_keys(CsvImporter::HEADERS))],
             'file' => ['required', 'file', 'max:1024', 'extensions:csv,txt'],
             'offering_id' => [Rule::requiredIf($request->input('kind') === 'enrollments'), 'nullable', 'integer', 'exists:offerings,id'],
-            'initial_password' => [Rule::requiredIf(in_array($request->input('kind'), ['users', 'students', 'teachers'])), 'nullable', 'string', 'min:12', 'max:128', new PasswordByteLimit, 'confirmed'],
+            'initial_password' => ['nullable', 'string', 'min:12', 'max:128', new PasswordByteLimit, 'confirmed'],
         ]);
         $rows = $importer->read($data['file'], $data['kind']);
         $preview = [
             'owner_id' => $request->user()->id, 'kind' => $data['kind'], 'rows' => $rows,
             'offering_id' => $data['kind'] === 'enrollments' ? (int) $data['offering_id'] : null,
-            'password_hash' => in_array($data['kind'], ['users', 'students', 'teachers']) ? Hash::make($data['initial_password']) : null,
+            'password_hash' => isset($data['initial_password']) && in_array($data['kind'], ['users', 'students', 'teachers']) ? Hash::make($data['initial_password']) : null,
             'nonce' => Str::random(40), 'expires_at' => now()->addMinutes(15)->timestamp,
         ];
 
@@ -80,6 +80,10 @@ class ImportController extends Controller
         $preview = $request->session()->get('academic_imports.'.$request->input('nonce'));
         if (! $preview || $preview['owner_id'] !== $request->user()->id || $preview['expires_at'] <= now()->timestamp || ! hash_equals($preview['nonce'], $request->input('nonce'))) {
             throw ValidationException::withMessages(['file' => 'La revisión expiró o ya fue confirmada. Vuelve a cargar el CSV.']);
+        }
+        if ($preview['password_hash'] === null && in_array($preview['kind'], ['users', 'students', 'teachers'])) {
+            $credentials = $request->validate(['initial_password' => ['required', 'string', 'min:12', 'max:128', new PasswordByteLimit, 'confirmed']]);
+            $preview['password_hash'] = Hash::make($credentials['initial_password']);
         }
         $count = $importer->confirm($request->user(), $preview);
         $request->session()->forget('academic_imports.'.$preview['nonce']);
