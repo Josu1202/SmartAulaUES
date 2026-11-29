@@ -7,11 +7,12 @@
         @if($attendanceResults['periods']->isNotEmpty())
             <form method="GET" action="{{ route('offerings.show', $offering) }}#attendance-results" class="d-flex align-items-end gap-2 flex-wrap">
                 @include('academic.offerings.catalog-context')
-                <div><label class="form-label" for="attendance-period">Cómputo</label><select class="form-select" id="attendance-period" name="period_id">
+                <div class="mw-100"><label class="form-label" for="attendance-period">Cómputo</label><select class="form-select" id="attendance-period" name="period_id">
                     @foreach($attendanceResults['periods'] as $resultPeriod)<option value="{{ $resultPeriod->id }}" @selected($attendanceResults['period']?->id === $resultPeriod->id)>Cómputo {{ $resultPeriod->number }} ({{ $resultPeriod->starts_on->format('d/m/Y') }} – {{ $resultPeriod->ends_on->format('d/m/Y') }})</option>@endforeach
                 </select></div>
                 <button class="btn btn-primary" type="submit">Consultar resultados</button>
             </form>
+            <p class="form-hint mt-2">{{ $attendanceResults['period']->starts_on->format('d/m/Y') }} — {{ $attendanceResults['period']->ends_on->format('d/m/Y') }}</p>
         @else
             <p class="mb-0">Este grupo no tiene cómputos definidos.</p>
         @endif

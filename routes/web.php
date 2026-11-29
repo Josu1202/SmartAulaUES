@@ -63,6 +63,7 @@ Route::middleware(['auth', 'active', 'auth.session', 'password.changed'])->group
     Route::post('/sessions/{session}/attendances/{attendance}/correct', [AttendanceController::class, 'correct'])->name('sessions.correct');
     Route::post('/check-in/{portal}', [CheckInController::class, 'store'])->middleware(['role:student', 'throttle:30,1'])->name('checkin.store');
     Route::get('/requests', [AbsenceRequestController::class, 'index'])->name('requests.index');
+    Route::get('/requests/eligible-sessions', [AbsenceRequestController::class, 'eligible'])->name('requests.eligible');
     Route::get('/sessions/{session}/request', [AbsenceRequestController::class, 'create'])->name('requests.create');
     Route::post('/sessions/{session}/request', [AbsenceRequestController::class, 'store'])->middleware('throttle:12,1')->name('requests.store');
     Route::get('/requests/{absenceRequest}', [AbsenceRequestController::class, 'show'])->name('requests.show');

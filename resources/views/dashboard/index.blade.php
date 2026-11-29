@@ -1,13 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Inicio')
 @section('content')
-    <x-page-heading :title="'Hola, ' .
-        ($user->role === \App\Enums\Role::Coordinator
-            ? 'coordinación'
-            : ($user->role === \App\Enums\Role::Teacher
-                ? 'docente'
-                : 'estudiante')) .
-        '.'" subtitle="Tu espacio académico, en una sola vista."><span class="today-label"><x-icon
+    <x-page-heading :title="'Hola, ' . $user->name" subtitle="Tu espacio académico, en una sola vista."><span class="today-label"><x-icon
                 name="calendar" />{{ now()->timezone(config('smartaulaues.display_timezone'))->locale('es')->translatedFormat('d M Y') }}</span></x-page-heading>
     <section class="dashboard-hero">
         <div><span class="eyebrow">CADA CLASE CUENTA</span>
@@ -25,10 +19,10 @@
     </section>
     <div class="stat-grid">
         <div class="card stat-card"><span class="stat-icon"><x-icon name="book" /></span><span
-                class="stat-label">{{ $user->role === \App\Enums\Role::Student ? 'Mis materias' : 'Grupos disponibles' }}</span><strong>{{ $offerings->total() }}</strong><small>En
+                class="stat-label">{{ $user->role === \App\Enums\Role::Student ? 'Mis materias' : 'Grupos disponibles' }}</span><strong>{{ $subjectCount ?? $offerings->total() }}</strong><small>En
                 tu espacio académico</small></div>
         <div class="card stat-card"><span class="stat-icon"><x-icon name="users" /></span><span
-                class="stat-label">{{ $user->role === \App\Enums\Role::Student ? 'Mis inscripciones' : ($user->role === \App\Enums\Role::Coordinator ? 'Estudiantes activos' : 'Inscripciones') }}</span><strong>{{ $user->role === \App\Enums\Role::Student ? $offerings->total() : $studentCount }}</strong><small>{{ $user->role === \App\Enums\Role::Teacher ? 'Puede haber estudiantes en varios grupos' : 'Datos del sistema' }}</small>
+                class="stat-label">{{ $user->role === \App\Enums\Role::Student ? 'Mis inscripciones' : ($user->role === \App\Enums\Role::Coordinator ? 'Estudiantes activos' : 'Inscripciones') }}</span><strong>{{ $studentCount }}</strong><small>{{ $user->role === \App\Enums\Role::Teacher ? 'Puede haber estudiantes en varios grupos' : 'Datos del sistema' }}</small>
         </div>
         <div class="card stat-card"><span class="stat-icon"><x-icon name="calendar" /></span><span
                 class="stat-label">Próximas sesiones</span><strong>{{ $sessions->count() }}</strong><small>Hasta 5 próximas
@@ -83,7 +77,7 @@
                     <nav aria-label="Cómputos del ranking" class="d-flex flex-wrap align-items-center gap-2 mb-3">
                         <span class="text-secondary">Cómputo:</span>
                         @foreach($absenceRanking['periods'] as $rankingPeriod)
-                            <a class="btn btn-sm {{ $absenceRanking['period']?->id === $rankingPeriod->id ? 'btn-primary' : 'btn-outline-dark' }}" href="{{ route('dashboard', ['ranking_cycle_id' => $absenceRanking['cycle']?->id, 'ranking_group_id' => $absenceRanking['group']->id, 'ranking_period_id' => $rankingPeriod->id, 'ranking_sort' => $absenceRanking['sort'], 'ranking_date_from' => $absenceRanking['date_filter']['from'], 'ranking_date_to' => $absenceRanking['date_filter']['to']]) }}#absence-ranking" @if($absenceRanking['period']?->id === $rankingPeriod->id) aria-current="page" @endif>{{ $rankingPeriod->number }}</a>
+                            <a class="btn btn-sm {{ $absenceRanking['period']?->id === $rankingPeriod->id ? 'btn-primary' : 'btn-outline-dark' }}" href="{{ route('dashboard', ['ranking_cycle_id' => $absenceRanking['cycle']?->id, 'ranking_group_id' => $absenceRanking['group']->id, 'ranking_period_id' => $rankingPeriod->id, 'ranking_sort' => $absenceRanking['sort'], 'ranking_date_from' => $absenceRanking['date_filter']['from'], 'ranking_date_to' => $absenceRanking['date_filter']['to']]) }}#absence-ranking" @if($absenceRanking['period']?->id === $rankingPeriod->id) aria-current="page" @endif>Cómputo {{ $rankingPeriod->number }}</a>
                         @endforeach
                     </nav>
                 @endif

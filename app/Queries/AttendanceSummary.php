@@ -24,11 +24,11 @@ final class AttendanceSummary
 {
     public function __construct(private AttendanceCalculator $calculator) {}
 
-    public function forEnrollment(User $actor, Enrollment $enrollment, AssessmentPeriod $period, ?string $from = null, ?string $to = null, ?int $reportVersion = null): array
+    public function forEnrollment(User $actor, Enrollment $enrollment, AssessmentPeriod $period, ?string $from = null, ?string $to = null, ?int $reportVersion = null, bool $allowMissingSnapshotRow = false): ?array
     {
         $this->validateRange($from, $to);
 
-        return DB::transaction(function () use ($actor, $enrollment, $period, $from, $to, $reportVersion): array {
+        return DB::transaction(function () use ($actor, $enrollment, $period, $from, $to, $reportVersion, $allowMissingSnapshotRow): ?array {
             $enrollment = Enrollment::findOrFail($enrollment->getKey());
             $offering = $this->lockOffering(Offering::findOrFail($enrollment->offering_id));
             $period = $offering->periods()->sharedLock()->findOrFail($period->getKey());
@@ -38,6 +38,9 @@ final class AttendanceSummary
             if ($period->state === 'closed' || $reportVersion !== null) {
                 $report = $this->report($period, $reportVersion, $from, $to);
                 $row = collect($report->snapshot['rows'])->firstWhere('enrollment_id', $enrollment->id);
+                if ($row === null && $allowMissingSnapshotRow) {
+                    return null;
+                }
                 abort_if($row === null, 404, 'La inscripción no pertenece a esta versión.');
 
                 return $row['calculation'] + ['source' => 'snapshot', 'report_version' => $report->version, 'generated_at' => $report->generated_at->toISOString()];
@@ -48,19 +51,24 @@ final class AttendanceSummary
     }
 
     /** A page of students, never a page of sessions. All rows share locks and as_of. */
-    public function forOffering(User $actor, Offering $offering, ?int $periodId = null, int $page = 1, int $perPage = 20, ?string $from = null, ?string $to = null, ?int $reportVersion = null): array
+    public function forOffering(User $actor, Offering $offering, ?int $periodId = null, int $page = 1, int $perPage = 20, ?string $from = null, ?string $to = null, ?int $reportVersion = null, bool $preferCurrentPeriod = false): array
     {
         $this->validateRange($from, $to);
         if ($page < 1 || $perPage < 1 || $perPage > 100) {
             throw ValidationException::withMessages(['results_page' => 'Usa una página positiva y entre 1 y 100 estudiantes por página.']);
         }
 
-        return DB::transaction(function () use ($actor, $offering, $periodId, $page, $perPage, $from, $to, $reportVersion): array {
+        return DB::transaction(function () use ($actor, $offering, $periodId, $page, $perPage, $from, $to, $reportVersion, $preferCurrentPeriod): array {
             $offering = $this->lockOffering($offering);
             $actor = User::findOrFail($actor->getKey());
             Gate::forUser($actor)->authorize('view', $offering);
             $periods = $offering->periods()->orderBy('number')->orderBy('id')->get();
             $period = $periodId === null ? $periods->first() : $offering->periods()->findOrFail($periodId);
+            if ($periodId === null && $reportVersion === null && $preferCurrentPeriod) {
+                $today = now(config('smartaulaues.display_timezone'))->toDateString();
+                $period = $periods->first(fn ($item) => $item->starts_on->toDateString() <= $today && $item->ends_on->toDateString() >= $today)
+                    ?? $periods->first();
+            }
             if ($period !== null) {
                 $period = $offering->periods()->sharedLock()->findOrFail($period->id);
             }

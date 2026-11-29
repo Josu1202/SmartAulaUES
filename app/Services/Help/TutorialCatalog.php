@@ -19,7 +19,7 @@ final class TutorialCatalog
                 ['title' => 'Formatos de ciclos', 'description' => 'Revise los formatos y cómputos asignados al ciclo antes de organizar las sesiones.', 'route' => 'admin.formats.index', 'icon' => 'calendar'],
                 ['title' => 'Grupos y carga', 'description' => 'En Materias y grupos consulte docentes, cupos e inscripciones. Use el detalle para revisar cada grupo.', 'route' => 'offerings.index', 'icon' => 'book'],
                 ['title' => 'Cierres académicos', 'description' => 'Desde Ciclos académicos compruebe los estados y pendientes antes de cualquier cierre o reapertura.', 'route' => 'admin.cycles.index', 'icon' => 'checklist'],
-                ['title' => 'Reportes y versiones', 'description' => 'En Resultados y cierres encontrará los PDF y CSV privados de las versiones certificadas.', 'route' => 'reports.index', 'icon' => 'file'],
+                ['title' => 'Reportes de cómputos', 'description' => 'En Reportes de cómputos encontrará los PDF y CSV privados de las versiones certificadas.', 'route' => 'reports.index', 'icon' => 'file'],
             ],
             Role::Teacher => [
                 ['title' => 'Materias y grupos', 'description' => 'Consulte únicamente sus grupos asignados y entre al detalle para ver sus cómputos.', 'route' => 'offerings.index', 'icon' => 'book'],
@@ -27,7 +27,7 @@ final class TutorialCatalog
                 ['title' => 'Métodos de asistencia', 'description' => 'En Terminal NFC encontrará el lector autorizado; los métodos QR y manual se habilitan durante las sesiones correspondientes.', 'route' => 'terminal.index', 'icon' => 'nfc'],
                 ['title' => 'Solicitudes y permisos', 'description' => 'Abra Permisos para revisar las solicitudes y tomar decisiones según su autorización.', 'route' => 'requests.index', 'icon' => 'file'],
                 ['title' => 'Seguimiento', 'description' => 'En Inicio encontrará indicadores y el seguimiento de ausencias de sus grupos.', 'route' => 'dashboard', 'icon' => 'chart'],
-                ['title' => 'Exportar resultados', 'description' => 'En Resultados y cierres solicite los PDF y CSV privados; consulte sus estados antes de descargar.', 'route' => 'reports.index', 'icon' => 'file'],
+                ['title' => 'Exportar resultados', 'description' => 'En Reportes de cómputos solicite los PDF y CSV privados; consulte sus estados antes de descargar.', 'route' => 'reports.index', 'icon' => 'file'],
             ],
             Role::Student => [
                 ['title' => 'Calendario', 'description' => 'Consulte fechas y horarios de sus sesiones inscritas; puede filtrar por ciclo.', 'route' => 'calendar.index', 'icon' => 'calendar'],

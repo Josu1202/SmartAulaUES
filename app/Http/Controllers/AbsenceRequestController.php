@@ -3,8 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Attendance\AbsenceWorkflow;
+use App\Enums\Role;
+use App\Enums\SessionState;
 use App\Models\AbsenceRequest;
 use App\Models\ClassSession;
+use App\Queries\CalendarSessions;
 use App\Queries\OfferingCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +36,22 @@ class AbsenceRequestController extends Controller
         Gate::authorize('create', [AbsenceRequest::class, $session]);
 
         return view('attendance.requests.form', ['session' => $session->load('offering.subject')]);
+    }
+
+    public function eligible(Request $request, CalendarSessions $calendar): View
+    {
+        $student = $request->user();
+        abort_unless($student->role === Role::Student, 403);
+        $sessions = $calendar->forStudent(ClassSession::query(), $student)
+            ->whereNotIn('state', [SessionState::Cancelled->value, SessionState::Unstarted->value])
+            ->whereHas('period', fn ($period) => $period->where('state', 'open'))
+            ->whereHas('offering', fn ($group) => $group->current())
+            ->whereDoesntHave('absenceRequests', fn ($requests) => $requests->whereHas('enrollment', fn ($enrollment) => $enrollment->visibleTo($student)))
+            ->whereDoesntHave('attendances', fn ($records) => $records->where('status', 'present')
+                ->whereHas('enrollment', fn ($enrollment) => $enrollment->visibleTo($student)))
+            ->with('offering.subject')->orderByDesc('starts_at')->orderByDesc('id')->paginate(15);
+
+        return view('attendance.requests.eligible', compact('sessions'));
     }
 
     public function store(Request $request, ClassSession $session, AbsenceWorkflow $workflow): RedirectResponse

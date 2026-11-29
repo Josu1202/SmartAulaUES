@@ -20,4 +20,5 @@
     @endif
     @if($help)<div class="form-hint" id="{{ $fieldId }}-help">{{ $help }}</div>@endif
     @if($invalid)<div class="invalid-feedback d-block">{{ $errors->first($name) }}</div>@endif
+    <div id="{{ $fieldId }}-validation" class="invalid-feedback" role="alert" data-field-validation hidden></div>
 </div>

@@ -10,8 +10,7 @@
 <body class="error-page">
     <main class="card empty-panel"><x-logo /><span class="error-code">419</span>
         <h1>La sesión ha vencido</h1>
-        <p>Vuelve a iniciar sesión e intenta nuevamente.</p><a class="btn btn-primary" href="{{ url('/') }}">Ir al
-            inicio</a>
+        <p>Vuelve a iniciar sesión e intenta nuevamente.</p><a class="btn btn-primary" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Ir al inicio' : 'Iniciar sesión' }}</a>
     </main>
 </body>
 

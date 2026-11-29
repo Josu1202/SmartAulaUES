@@ -32,7 +32,7 @@ class OfferingController extends Controller
     {
         Gate::authorize('view', $offering);
         $data = $request->validate(['period_id' => ['nullable', 'integer', 'min:1'], 'results_page' => ['nullable', 'integer', 'min:1'], 'report_version' => ['nullable', 'integer', 'min:1']]);
-        $attendanceResults = $summary->forOffering($request->user(), $offering, isset($data['period_id']) ? (int) $data['period_id'] : null, (int) ($data['results_page'] ?? 1), reportVersion: isset($data['report_version']) ? (int) $data['report_version'] : null);
+        $attendanceResults = $summary->forOffering($request->user(), $offering, isset($data['period_id']) ? (int) $data['period_id'] : null, (int) ($data['results_page'] ?? 1), reportVersion: isset($data['report_version']) ? (int) $data['report_version'] : null, preferCurrentPeriod: true);
         $attendanceResults['rows']->withQueryString();
         $offering->load(['subject', 'cycle', 'teacher', 'periods'])->loadCount(['sessions as scheduled_sessions_count' => fn ($q) => $q->where('state', 'scheduled')]);
         $sessions = $offering->sessions()->orderBy('starts_at')->paginate(15, ['*'], 'sessions_page')->withQueryString();

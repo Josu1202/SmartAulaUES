@@ -38,7 +38,7 @@
     <div class="mb-3">
         <label class="form-label" for="news-group">Audiencia: grupo</label>
         <select id="news-group" class="form-select" name="offering_id">
-            <option value="">Ninguno (si selecciona ciclo)</option>
+            <option value="">{{ $cycles->isEmpty() ? 'Seleccione un grupo' : 'Sin grupo (si selecciona ciclo)' }}</option>
 
             @foreach($groups as $group)
                 <option value="{{ $group->id }}" @selected((int) old('offering_id', $news->offering_id) === $group->id)>
@@ -64,7 +64,7 @@
     @endif
 
     <p class="text-secondary">
-        Seleccione exactamente un grupo o un ciclo.
+        {{ $cycles->isEmpty() ? 'Seleccione un grupo para definir la audiencia.' : 'Seleccione un grupo o un ciclo como audiencia.' }}
         Primero se guarda un borrador; publicar requiere una acción separada.
     </p>
 

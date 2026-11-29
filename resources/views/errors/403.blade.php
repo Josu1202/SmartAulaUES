@@ -11,7 +11,7 @@
     <main class="card empty-panel"><x-logo /><span class="error-code">403</span>
         <h1>Acceso restringido</h1>
         <p>Tu cuenta no tiene permiso para acceder a este recurso.</p><a class="btn btn-primary"
-            href="{{ url('/') }}">Ir al inicio</a>
+            href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Ir al inicio' : 'Iniciar sesión' }}</a>
     </main>
 </body>
 

@@ -13,6 +13,19 @@ use Tests\TestCase;
 
 class DashboardPaginationTest extends TestCase
 {
+    public function test_student_counts_distinct_subjects_and_separate_enrollments(): void
+    {
+        $student = User::factory()->create();
+        $first = Offering::factory()->create();
+        $second = Offering::factory()->create(['subject_id' => $first->subject_id, 'cycle_id' => $first->cycle_id, 'group_code' => '02']);
+        foreach ([$first, $second] as $group) {
+            Enrollment::factory()->create(['student_id' => $student->id, 'offering_id' => $group->id]);
+        }
+
+        $this->actingAs($student)->withSession(['password_hash_web' => $student->password])->get('/dashboard')
+            ->assertOk()->assertSee('Hola, '.$student->name)->assertViewHas('subjectCount', 1)->assertViewHas('studentCount', 2);
+    }
+
     public function test_dashboard_bounds_loaded_groups_but_keeps_totals_and_upcoming_sessions_from_all_pages(): void
     {
         $this->travelTo(now()->setDateTime(2026, 10, 24, 12, 0));

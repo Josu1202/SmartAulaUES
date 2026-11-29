@@ -67,3 +67,63 @@ initializeSharedTag(document.querySelector('[data-shared-tag-reader]'));
 // B04: recorrido por perfil; nunca solicita GPS, NFC, cámara o permisos del dispositivo.
 import { initializeGuideTour } from './guide-tour.js';
 initializeGuideTour();
+
+for (const form of document.querySelectorAll("[data-spanish-validation]")) {
+    if (!(form instanceof HTMLFormElement)) continue;
+    form.noValidate = true;
+    form.addEventListener("submit", (event) => {
+        const field = Array.from(form.elements).find((item) => item.willValidate && !item.validity.valid);
+        if (!field) return;
+        event.preventDefault();
+        const feedback = document.getElementById(`${field.id}-validation`);
+        if (!feedback) {
+            field.reportValidity();
+            return;
+        }
+        if (!feedback.hidden) {
+            field.focus();
+            return;
+        }
+        feedback.textContent = field.validity.valueMissing
+            ? "Completa este campo."
+            : field.validity.tooShort
+              ? `Escribe al menos ${field.minLength} caracteres.`
+              : "Revisa el valor de este campo.";
+        feedback.hidden = false;
+        feedback.classList.add("d-block");
+        field.setAttribute("aria-invalid", "true");
+        const description = field.getAttribute("aria-describedby");
+        field.setAttribute("aria-describedby", [description, feedback.id].filter(Boolean).join(" "));
+        field.focus();
+        field.addEventListener("input", () => {
+            feedback.hidden = true;
+            feedback.classList.remove("d-block");
+            field.removeAttribute("aria-invalid");
+            if (description) field.setAttribute("aria-describedby", description);
+            else field.removeAttribute("aria-describedby");
+        }, { once: true });
+    });
+}
+
+const permissionForm = document.querySelector("[data-permission-form]");
+if (permissionForm instanceof HTMLFormElement) {
+    const notice = permissionForm.querySelector("[data-connection-notice]");
+    const evidence = permissionForm.querySelector('input[type="file"]');
+    const fileStatus = permissionForm.querySelector("[data-file-status]");
+    const updateConnection = () => { notice.hidden = navigator.onLine; };
+    window.addEventListener("offline", updateConnection);
+    window.addEventListener("online", updateConnection);
+    updateConnection();
+    permissionForm.addEventListener("submit", (event) => {
+        if (!navigator.onLine) {
+            event.preventDefault();
+            notice.focus();
+        }
+    });
+    evidence.addEventListener("change", () => {
+        fileStatus.textContent = evidence.files[0]?.name ?? "Ningún archivo seleccionado.";
+    });
+}
+
+const preview = document.getElementById("csv-preview");
+if (preview && new URLSearchParams(location.search).has("preview")) preview.focus();

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Attendance\ClosureWorkflow;
 use App\Models\AssessmentPeriod;
 use App\Models\ClassSession;
 use App\Models\Enrollment;
@@ -44,6 +45,28 @@ final class B03TimelineTest extends TestCase
             ->assertOk()->assertSee('Sin sesiones en este intervalo.');
     }
 
+    public function test_history_prefers_applicable_period_and_keeps_old_closure_accessible_after_enrollment(): void
+    {
+        $this->travelTo(now()->setDateTime(2026, 11, 7, 14, 0));
+        $group = Offering::factory()->create();
+        $earlier = AssessmentPeriod::factory()->create([
+            'offering_id' => $group->id, 'ends_on' => '2026-06-30',
+        ]);
+        $current = AssessmentPeriod::factory()->create([
+            'offering_id' => $group->id, 'number' => 2, 'starts_on' => '2026-07-01',
+        ]);
+        app(ClosureWorkflow::class)->closePeriod(User::factory()->coordinator()->create(), $earlier);
+        $student = User::factory()->create();
+        $enrollment = Enrollment::factory()->create([
+            'offering_id' => $group->id, 'student_id' => $student->id, 'active_from' => '2026-07-01',
+        ]);
+
+        $this->login($student)->get(route('history.index', ['enrollment_id' => $enrollment->id]))
+            ->assertOk()->assertViewHas('selectedPeriod', fn ($period) => $period->is($current));
+        $this->get(route('history.index', ['enrollment_id' => $enrollment->id, 'period_id' => $earlier->id]))
+            ->assertOk()->assertSee('Tu inscripción queda fuera de las fechas de este cómputo.');
+    }
+
     public function test_teacher_calendar_is_restricted_to_currently_assigned_groups(): void
     {
         $this->travelTo(now()->setDateTime(2026, 11, 7, 14, 0));
@@ -59,5 +82,22 @@ final class B03TimelineTest extends TestCase
         $this->login($teacher)->get(route('calendar.index', ['from' => '2026-11-07', 'to' => '2026-11-10']))
             ->assertOk()->assertSee($own->subject->name)->assertDontSee($foreign->subject->name);
         $this->get(route('calendar.index', ['teacher_id' => $foreign->teacher_id]))->assertForbidden();
+    }
+
+    public function test_student_can_choose_only_sessions_in_their_enrollment_to_request_permission(): void
+    {
+        $student = User::factory()->create();
+        $own = Offering::factory()->create();
+        $foreign = Offering::factory()->create();
+        Enrollment::factory()->create(['offering_id' => $own->id, 'student_id' => $student->id, 'active_from' => '2026-01-01']);
+        $period = AssessmentPeriod::factory()->create(['offering_id' => $own->id]);
+        $foreignPeriod = AssessmentPeriod::factory()->create(['offering_id' => $foreign->id]);
+        $class = ClassSession::factory()->create(['offering_id' => $own->id, 'period_id' => $period->id]);
+        $otherClass = ClassSession::factory()->create(['offering_id' => $foreign->id, 'period_id' => $foreignPeriod->id]);
+
+        $this->login($student)->get(route('requests.eligible'))->assertOk()
+            ->assertSee(route('requests.create', $class))
+            ->assertDontSee(route('requests.create', $otherClass));
+        $this->login($own->teacher)->get(route('requests.eligible'))->assertForbidden();
     }
 }

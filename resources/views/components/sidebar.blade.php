@@ -6,8 +6,8 @@
         <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
             @if (request()->routeIs('dashboard')) aria-current="page" @endif><x-icon name="grid" />Inicio</a>
         <a href="{{ route('offerings.index') }}"
-            class="sidebar-link {{ request()->routeIs('offerings.*', 'admin.offerings.*') ? 'active' : '' }}"
-            @if (request()->routeIs('offerings.*')) aria-current="page" @endif><x-icon
+            class="sidebar-link {{ request()->routeIs('offerings.*', 'admin.offerings.*') && !request()->routeIs('offerings.sessions.*') ? 'active' : '' }}"
+            @if (request()->routeIs('offerings.*') && !request()->routeIs('offerings.sessions.*')) aria-current="page" @endif><x-icon
                 name="book" />{{ $role === 'student' ? 'Mis materias' : 'Materias y grupos' }}</a>
         @if ($role === 'coordinator')
             <a href="{{ route('admin.students.index') }}" class="sidebar-link {{ request()->routeIs('admin.students.*') ? 'active' : '' }}"><x-icon name="users" />Estudiantes</a>
@@ -52,7 +52,7 @@
                 class="sidebar-link {{ request()->routeIs('terminal.*') ? 'active' : '' }}"><x-icon
                     name="nfc" />Terminal NFC</a>
         @endif
-    @if(auth()->user()?->role === \App\Enums\Role::Student)<a class="nav-link" href="{{ route('student.shared-tag') }}">Leer etiqueta compartida</a>@endif</nav>
+    @if(auth()->user()?->role === \App\Enums\Role::Student)<a class="sidebar-link {{ request()->routeIs('student.shared-tag') ? 'active' : '' }}" href="{{ route('student.shared-tag') }}" @if(request()->routeIs('student.shared-tag')) aria-current="page" @endif><x-icon name="nfc" />Leer etiqueta compartida</a>@endif</nav>
     <a href="{{ route('help.index') }}" class="sidebar-link mx-3 {{ request()->routeIs('help.*') ? 'active' : '' }}"
         @if (request()->routeIs('help.*')) aria-current="page" @endif><x-icon name="help" />Ayuda</a>
     <div class="sidebar-bottom"><span

@@ -26,14 +26,15 @@
                 <h2>Bienvenido a {{ config('smartaulaues.name') }}</h2>
                 <p class="text-secondary mb-4">Inicia sesión con tu cuenta asignada.</p>
                 @if ($errors->any())
-                    <div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>
+                    <div class="alert alert-danger" id="login-error" role="alert">{{ $errors->first() }}</div>
                 @endif
                 @if(session('status'))<div class="alert alert-success" role="status">{{ session('status') }}</div>@endif
-                <form method="POST" action="{{ route('login') }}"><input type="hidden" name="_form" value="{{ hash('sha256', 'auth/login.blade.php:1'.'|'.(route('login'))) }}">@csrf
+                @php($emailInvalid = $errors->has('email') && !filter_var(old('email'), FILTER_VALIDATE_EMAIL))
+                <form method="POST" action="{{ route('login') }}" @if($errors->any()) aria-describedby="login-error" @endif><input type="hidden" name="_form" value="{{ hash('sha256', 'auth/login.blade.php:1'.'|'.(route('login'))) }}">@csrf
                     <div class="mb-3"><label class="form-label" for="email">Correo electrónico</label><input
-                            class="form-control form-control-lg @error('email') is-invalid @enderror" id="email"
+                            class="form-control form-control-lg @if($emailInvalid) is-invalid @endif" @if($emailInvalid) aria-invalid="true" @endif id="email"
                             type="email" name="email" value="{{ \App\Support\FormState::old(hash('sha256', 'auth/login.blade.php:1'.'|'.(route('login'))), 'email') }}"
-                            placeholder="tu.correo@universidad.edu.sv" autocomplete="username" required autofocus></div>
+                            autocomplete="username" required autofocus></div>
                     <div class="mb-3"><label class="form-label" for="password">Contraseña</label>
                         <div class="password-field"><input class="form-control form-control-lg" id="password"
                                 type="password" name="password" autocomplete="current-password" required><button

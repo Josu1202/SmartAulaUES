@@ -290,8 +290,15 @@ class DashboardStatistics
         $groups = $groups === null ? Offering::query()->current() : clone $groups;
         $groups->visibleTo($user);
         $ids = (clone $groups)->reorder()->select('offerings.id');
-        $sessions = ClassSession::whereIn('offering_id', $ids)->selectRaw('state, count(*) as total')->groupBy('state')->pluck('total', 'state');
+        $sessionQuery = ClassSession::whereIn('offering_id', $ids);
+        if ($user->role === Role::Student) {
+            app(CalendarSessions::class)->forStudent($sessionQuery, $user);
+        }
+        $sessions = (clone $sessionQuery)->selectRaw('state, count(*) as total')->groupBy('state')->pluck('total', 'state');
         $attendances = Attendance::whereIn('offering_id', $ids)->whereHas('session', fn ($q) => $q->whereIn('state', ['in_progress', 'completed']))->whereHas('enrollment', fn ($q) => $q->visibleTo($user));
+        if ($user->role === Role::Student) {
+            $attendances->whereIn('session_id', $sessionQuery->select('class_sessions.id'));
+        }
         $results = (clone $attendances)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         $methods = (clone $attendances)->where('status', 'present')->whereNotNull('method')->selectRaw('method, count(*) as total')->groupBy('method')->pluck('total', 'method');
         $years = $user->role === Role::Coordinator ? User::where('role', 'student')->where('active', true)->selectRaw('study_year, graduated, count(*) as total')->groupBy('study_year', 'graduated')->orderBy('study_year')->get()->mapWithKeys(fn ($row) => [$row->graduated ? 'Egresados' : ($row->study_year ? $row->study_year.'º año' : 'Sin asignar') => $row->total])->all() : [];
