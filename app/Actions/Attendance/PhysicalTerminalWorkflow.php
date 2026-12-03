@@ -50,6 +50,25 @@ final class PhysicalTerminalWorkflow
         });
     }
 
+    public function enableNfc(User $actor, string $id): void
+    {
+        abort_unless($actor->active && $actor->role === Role::Coordinator && ! $actor->must_change_password, 403);
+
+        DB::transaction(function () use ($actor, $id): void {
+            $terminal = $this->terminal($id);
+            $capabilities = json_decode($terminal->capabilities, true, flags: JSON_THROW_ON_ERROR);
+            $added = array_diff(['nfc', 'write'], $capabilities);
+            if ($added === []) {
+                return;
+            }
+
+            DB::table('physical_terminals')->where('id', $id)->update([
+                'capabilities' => json_encode([...$capabilities, ...$added], JSON_THROW_ON_ERROR),
+            ]);
+            $this->audit($id, $actor, 'nfc_enabled');
+        });
+    }
+
     public function disable(User $actor, string $id, string $reason): void
     {
         DB::transaction(function () use ($actor, $id, $reason): void {

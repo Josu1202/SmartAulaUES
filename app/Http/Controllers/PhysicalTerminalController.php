@@ -36,6 +36,13 @@ final class PhysicalTerminalController extends Controller
         return view('terminal.provision', $workflow->provision($request->user(), $data, $terminal));
     }
 
+    public function enableNfc(Request $request, PhysicalTerminalWorkflow $workflow, string $terminal): RedirectResponse
+    {
+        $workflow->enableNfc($request->user(), $terminal);
+
+        return to_route('admin.physical-terminals.index')->with('status', 'Lectura y escritura NFC habilitadas.');
+    }
+
     public function disable(Request $request, PhysicalTerminalWorkflow $workflow, string $terminal): RedirectResponse
     {
         $workflow->disable($request->user(), $terminal, $this->reason($request));
