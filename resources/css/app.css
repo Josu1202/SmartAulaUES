@@ -883,20 +883,6 @@ fieldset { min-width: 0; }
     margin: 0 0 15px;
     font-size: 13px;
 }
-.pending-icon {
-    display: grid;
-    place-items: center;
-    background: #f8eeee;
-    border-radius: 17px;
-    width: 75px;
-    height: 75px;
-    color: #c91824;
-    margin-bottom: 5px;
-}
-.pending-icon .icon {
-    width: 35px;
-    height: 35px;
-}
 .profile-card {
     max-width: 600px;
 }

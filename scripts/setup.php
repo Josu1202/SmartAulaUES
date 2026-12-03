@@ -1,6 +1,6 @@
 <?php
 
-/** Run after configuring .env and starting a reachable PostgreSQL database. */
+/** Called by composer setup after installing PHP dependencies. */
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
@@ -13,18 +13,20 @@ if (! file_exists('.env')) {
     throw new RuntimeException('Ejecuta primero: php scripts/configure.php.');
 }
 $commands = [
-    ['composer', 'install', '--no-interaction'],
-    [PHP_BINARY, 'artisan', 'migrate', '--seed', '--no-interaction'],
+    [PHP_BINARY, 'artisan', 'migrate', '--no-interaction'],
     ['npm', 'ci'], ['npm', 'run', 'build'],
 ];
 // Setup is also used on an existing checkout. Never rotate an installed encryption key.
 $environment = file_get_contents('.env');
-if (! preg_match('/^APP_KEY=.+$/m', $environment)) {
-    array_splice($commands, 1, 0, [[PHP_BINARY, 'artisan', 'key:generate', '--no-interaction']]);
+if (! preg_match('/^APP_KEY=[ \t]*\S/m', $environment)) {
+    array_unshift($commands, [PHP_BINARY, 'artisan', 'key:generate', '--no-interaction']);
 }
 foreach ($commands as $command) {
     fwrite(STDOUT, '> '.implode(' ', $command).PHP_EOL);
-    $process = proc_open($command, [STDIN, STDOUT, STDERR], $pipes, $root);
+    $shellCommand = PHP_OS_FAMILY === 'Windows' && $command[0] === 'npm'
+        ? 'npm.cmd '.implode(' ', array_slice($command, 1))
+        : $command;
+    $process = proc_open($shellCommand, [STDIN, STDOUT, STDERR], $pipes, $root);
     if (! is_resource($process) || proc_close($process) !== 0) {
         throw new RuntimeException('No se completó: '.implode(' ', $command));
     }

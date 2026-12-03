@@ -23,7 +23,6 @@ x-environment: &production-environment
   DB_QUEUE_RETRY_AFTER: "180"
   QUEUE_FAILED_DRIVER: database-uuids
   LOG_CHANNEL: stderr
-  DEMO_SEED: "false"
   SMARTAULAUES_TRUSTED_PROXIES: ${SMARTAULAUES_TRUSTED_PROXIES:-}
   MAIL_MAILER: ${MAIL_MAILER:-log}
   MAIL_HOST: ${MAIL_HOST:-}

@@ -4,15 +4,12 @@ namespace App\Models;
 
 use App\Enums\Role;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Offering extends Model
 {
-    use HasFactory;
-
     protected $attributes = ['active' => true];
 
     /** Classification is derived only from the cycle, never its calendar end date. */

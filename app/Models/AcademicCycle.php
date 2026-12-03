@@ -2,14 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AcademicCycle extends Model
 {
-    use HasFactory;
-
     protected $fillable = ['code', 'starts_on', 'ends_on', 'status', 'closed_at', 'reopened_at', 'closure_issues', 'closure_checked_at'];
 
     protected function casts(): array

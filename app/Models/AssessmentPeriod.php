@@ -2,15 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AssessmentPeriod extends Model
 {
-    use HasFactory;
-
     protected $fillable = ['offering_id', 'number', 'starts_on', 'ends_on', 'state', 'policy_version', 'closed_at', 'format_period_id', 'current_report_id', 'reopened_at', 'closure_issues', 'closure_checked_at'];
 
     protected function casts(): array
