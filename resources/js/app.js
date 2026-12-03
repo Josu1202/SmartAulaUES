@@ -8,6 +8,36 @@ if (terminalScanner) {
     import("./terminal-qr").then(({ initializeTerminalQr }) => initializeTerminalQr(terminalScanner));
 }
 
+const terminalBatch = document.querySelector("[data-terminal-batch-signal]");
+if (terminalBatch) {
+    const refreshBatch = async () => {
+        try {
+            if (!document.hidden && !terminalBatch.querySelector("form:focus-within")) {
+                const response = await fetch(terminalBatch.dataset.terminalBatchSignal, {
+                    headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(6000),
+                });
+                if (response.status === 404) {
+                    window.location.reload();
+                    return;
+                }
+                if (response.ok) {
+                    const { command_id, status } = await response.json();
+                    if (command_id !== terminalBatch.dataset.command || status !== terminalBatch.dataset.status) {
+                        if (!terminalBatch.querySelector("form:focus-within")) {
+                            window.location.reload();
+                            return;
+                        }
+                    }
+                }
+            }
+        } catch {
+            // The page also offers manual refresh.
+        }
+        setTimeout(refreshBatch, 2500);
+    };
+    setTimeout(refreshBatch, 2500);
+}
+
 for (const element of document.querySelectorAll('[data-bs-toggle="dropdown"]'))
     Dropdown.getOrCreateInstance(element);
 const menuToggle = document.querySelector("[data-menu-toggle]");

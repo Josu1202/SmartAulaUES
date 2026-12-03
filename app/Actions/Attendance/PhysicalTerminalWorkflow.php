@@ -120,14 +120,23 @@ final class PhysicalTerminalWorkflow
         });
     }
 
-    public function issue(User $actor, User $student, string $terminalId): string
+    public function issue(User $actor, User $student, string $terminalId, ?string $commandId = null): string
     {
-        return DB::transaction(function () use ($actor, $student, $terminalId): string {
+        Gate::forUser($actor)->authorize('create', NfcCredential::class);
+
+        return DB::transaction(function () use ($actor, $student, $terminalId, $commandId): string {
             $terminal = $this->terminal($terminalId);
+            if ($commandId !== null && DB::table('terminal_commands')
+                ->join('nfc_credentials', 'nfc_credentials.id', '=', 'terminal_commands.credential_id')
+                ->where('terminal_commands.id', $commandId)->where('terminal_id', $terminalId)
+                ->where('operator_id', $actor->id)->where('nfc_credentials.user_id', $student->id)->exists()) {
+                return $commandId;
+            }
             $this->available($terminal, ['write']);
-            abort_if($this->activeAssignment($terminalId) || $this->pendingCommand($terminalId), 409);
+            abort_if($this->activeAssignment($terminalId) || $this->pendingCommand($terminalId), 409,
+                'La terminal está vinculada a una sesión o tiene otra escritura pendiente.');
             $issued = $this->credentials->issue($actor, $student);
-            $id = (string) Str::uuid();
+            $id = $commandId ?? (string) Str::uuid();
             DB::table('terminal_commands')->insert([
                 'id' => $id, 'terminal_id' => $terminalId, 'operator_id' => $actor->id,
                 'credential_id' => $issued['credential']->id, 'state' => 'pending',
@@ -379,7 +388,8 @@ final class PhysicalTerminalWorkflow
     private function available(object $terminal, array $capabilities): void
     {
         abort_unless($terminal->last_seen_at && Carbon::parse($terminal->last_seen_at)->addSeconds(config('physical-terminal.offline_seconds')) > now()
-            && ! array_diff($capabilities, json_decode($terminal->capabilities, true)), 409);
+            && ! array_diff($capabilities, json_decode($terminal->capabilities, true)), 409,
+            'La terminal está fuera de línea o le falta una capacidad requerida.');
     }
 
     private function assignment(string $id): object

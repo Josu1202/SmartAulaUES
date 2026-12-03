@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Attendance\PhysicalTerminalWorkflow;
+use App\Actions\Attendance\TerminalWriteBatch;
 use App\Models\ClassSession;
 use App\Models\User;
+use App\Rules\StudentLevel;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,17 +86,19 @@ final class PhysicalTerminalController extends Controller
         return back()->with('status', 'Asignación liberada.');
     }
 
-    public function jobs(Request $request): View
+    public function jobs(Request $request, TerminalWriteBatch $batches): View
     {
-        $data = $request->validate(['q' => ['nullable', 'string', 'max:80']]);
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:80'], 'study_year' => ['nullable', new StudentLevel]]);
         $search = $data['q'] ?? '';
         $students = User::query()->where('role', 'student')->where('active', true)
+            ->when($data['study_year'] ?? null, fn ($query, $year) => $query->studyLevel($year))
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->where('name', 'ilike', '%'.$search.'%')
                 ->orWhere('student_code', 'ilike', '%'.$search.'%')))
-            ->orderBy('name')->paginate(25, ['id', 'name', 'student_code'], 'students')->withQueryString();
+            ->orderBy('name')->orderBy('id')->paginate(TerminalWriteBatch::MAX_STUDENTS, ['id', 'name', 'student_code'], 'students')->withQueryString();
 
         return view('terminal.jobs', [
             'students' => $students,
+            'hasBatch' => $batches->exists(TerminalWriteBatch::key($request->user(), $request->session()->getId())),
             'terminals' => $this->availableTerminals()->whereRaw("capabilities @> '[\"write\"]'::jsonb")->get(['id', 'name']),
             'jobs' => DB::table('terminal_commands')->join('physical_terminals', 'physical_terminals.id', '=', 'terminal_commands.terminal_id')
                 ->join('nfc_credentials', 'nfc_credentials.id', '=', 'terminal_commands.credential_id')
