@@ -7,6 +7,7 @@ use App\Http\Requests\SaveSessionRequest;
 use App\Models\ClassSession;
 use App\Models\Offering;
 use App\Queries\OfferingCatalog;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,10 +17,24 @@ class SessionController extends Controller
 {
     public function index(Request $request, OfferingCatalog $catalog): View
     {
-        $data = $request->validate(['offering_id' => ['nullable', 'integer'], 'state' => ['nullable', 'in:scheduled,in_progress,completed,cancelled,unstarted']]);
+        $data = $request->validate([
+            'offering_id' => ['nullable', 'integer'],
+            'state' => ['nullable', 'in:scheduled,in_progress,completed,cancelled,unstarted'],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
         $filters = $catalog->filters($request);
         $groups = $catalog->query($request->user(), $filters);
-        $sessions = ClassSession::whereIn('offering_id', (clone $groups)->select('offerings.id'))->with('offering.subject', 'offering.cycle', 'period')->when($data['offering_id'] ?? null, fn ($q, $id) => $q->where('offering_id', $id))->when($data['state'] ?? null, fn ($q, $state) => $q->where('state', $state))->orderByDesc('starts_at')->paginate(15)->withQueryString();
+        $sessions = ClassSession::whereIn('offering_id', (clone $groups)->select('offerings.id'))
+            ->with('offering.subject', 'offering.cycle', 'period')
+            ->when($data['offering_id'] ?? null, fn ($query, $id) => $query->where('offering_id', $id))
+            ->when($data['state'] ?? null, fn ($query, $state) => $query->where('state', $state))
+            ->when($data['date'] ?? null, function ($query, $date) {
+                $day = CarbonImmutable::parse($date, config('smartaulaues.display_timezone'))->startOfDay();
+
+                return $query->where('starts_at', '<', $day->addDay()->utc())
+                    ->where('ends_at', '>', $day->utc())->orderBy('starts_at');
+            }, fn ($query) => $query->orderByDesc('starts_at'))
+            ->orderBy('id')->paginate(15)->withQueryString();
 
         return view('academic.sessions.index', ['sessions' => $sessions, 'offerings' => $groups->with('subject')->get(), 'filters' => $filters, 'cycles' => $catalog->cycles($request->user())]);
     }

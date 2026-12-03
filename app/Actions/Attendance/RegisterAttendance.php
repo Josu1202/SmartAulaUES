@@ -133,7 +133,7 @@ class RegisterAttendance
                     $this->reject('El estudiante no tiene inscripción vigente en este grupo.');
                 }
                 if (in_array($method, ['qr', 'link', 'nfc_tag'])) {
-                    $geoValidation = $this->geography->validate($portal, $session, $data['location'] ?? null);
+                    $geoValidation = $this->geography->validate($portal, $session, $data['location'] ?? null, $method);
                 }
                 $attendance = Attendance::where('session_id', $session->id)->where('enrollment_id', $enrollment->id)->first();
                 if ($attendance && $attendance->status !== AttendanceStatus::Present) {

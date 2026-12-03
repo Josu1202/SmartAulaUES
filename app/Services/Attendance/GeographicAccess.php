@@ -8,10 +8,10 @@ use App\Models\ClassSession;
 
 class GeographicAccess
 {
-    public function requiresLocation(ClassSession $session): bool
+    public function requiresLocation(ClassSession $session, ?AttendancePortal $portal = null, string $method = 'qr'): bool
     {
         return match ($session->effectiveAttendanceModality()) {
-            'in_person' => true,
+            'in_person' => $method !== 'qr' || $portal?->qr_location_required !== false,
             'online' => false,
             default => $this->reject('La modalidad de la sesión no está configurada. Consulta al docente.', 'geo_configuration'),
         };
@@ -46,9 +46,9 @@ class GeographicAccess
         return $values;
     }
 
-    public function validate(AttendancePortal $portal, ClassSession $session, mixed $input): ?array
+    public function validate(AttendancePortal $portal, ClassSession $session, mixed $input, string $method = 'qr'): ?array
     {
-        $required = $this->requiresLocation($session);
+        $required = $this->requiresLocation($session, $portal, $method);
         // New portals bind access policy to the modality at opening; legacy portals use current modality.
         if ($portal->access_modality !== null && $portal->access_modality !== $session->effectiveAttendanceModality()) {
             $this->reject('La modalidad cambió. El docente debe cerrar y reabrir el registro.', 'geo_configuration', 409);

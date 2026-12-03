@@ -23,9 +23,38 @@
 @endif
 @if($manage && $registrationOpen)
 <p><a class="btn btn-outline-dark" href="{{ route('sessions.physical-terminal.show', $session) }}">Vincular o liberar terminal física</a></p>
-<div class="row g-4 mb-4" data-attendance-console data-portal-expires="{{ $portal?->expires_at?->toIso8601String() }}" data-portal-methods='@json($portal?->enabled_methods ?? [])' data-geo-required="{{ $session->effectiveAttendanceModality() === 'in_person' ? 'true' : 'false' }}" @include('attendance.geolocation-options') data-session="{{ $session->id }}" data-portal-close-base="{{ url('/portals') }}" data-portal="{{ $portal?->id }}" data-reader-url="{{ route('readers.store') }}" data-reader-close-base="{{ url('/teacher/reader-sessions') }}" data-reading-url="{{ route('readings.store') }}"><div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="card-title">Ventana de registro</h2></div><div class="card-body"><form method="POST" action="{{ route('sessions.portals', $session) }}" data-open-portal><input type="hidden" name="_form" value="{{ hash('sha256', 'academic/sessions/show.blade.php:4'.'|'.(route('sessions.portals', $session))) }}">@csrf<x-form-field :scope="hash('sha256', 'academic/sessions/show.blade.php:4'.'|'.(route('sessions.portals', $session)))" name="minutes" label="Duración en minutos" type="number" :value="config('attendance.registration_window_minutes')" min="1" max="60" required/><div class="mb-3"><span class="form-label d-block">Métodos habilitados</span>@foreach(['nfc'=>'Credencial NFC','nfc_tag'=>'Etiqueta compartida','qr'=>'QR','link'=>'Enlace','manual'=>'Manual'] as $key=>$label)<label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" name="methods[]" value="{{ $key }}" @checked($session->effectiveAttendanceModality() === 'online' ? $key !== 'nfc' : $key !== 'link')><span class="form-check-label">{{ $label }}</span></label>@endforeach</div>@if($session->effectiveAttendanceModality() === 'in_person')<p class="form-hint">QR y enlace requieren tu ubicación al abrir el registro. Se usará como referencia fija hasta cerrar o vencer esta ventana, sin seguimiento. La distancia más ambas incertidumbres debe ser ≤ {{ config('geolocation.radius_m') }} m. Valida proximidad aproximada al docente; no acredita presencia dentro del aula. Si no se obtiene con precisión suficiente, puedes abrir solo NFC y manual.</p>@endif
-@if($portal && $session->effectiveAttendanceModality() === 'in_person' && !$portal->geo_reference && array_intersect(['qr','link'], $portal->enabled_methods))<p role="status">Este portal no tiene referencia de ubicación. Cierra y abre una nueva ventana para utilizar QR o enlace.</p>@endif
+<div class="row g-4 mb-4" data-attendance-console data-portal-expires="{{ $portal?->expires_at?->toIso8601String() }}" data-portal-methods='@json($portal?->enabled_methods ?? [])' data-geo-required="{{ $session->effectiveAttendanceModality() === 'in_person' ? 'true' : 'false' }}" @include('attendance.geolocation-options') data-session="{{ $session->id }}" data-portal-close-base="{{ url('/portals') }}" data-portal="{{ $portal?->id }}" data-reader-url="{{ route('readers.store') }}" data-reader-close-base="{{ url('/teacher/reader-sessions') }}" data-reading-url="{{ route('readings.store') }}"><div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="card-title">Ventana de registro</h2></div><div class="card-body">
+<p class="text-secondary" data-portal-qr-policy @if(!$portal || $session->effectiveAttendanceModality() !== 'in_person' || !in_array('qr', $portal->enabled_methods, true)) hidden @endif>
+    {{ $portal?->qr_location_required === false ? 'QR vigente sin validación de ubicación.' : 'QR vigente con validación de ubicación.' }}
+</p>
+<form method="POST" action="{{ route('sessions.portals', $session) }}" data-open-portal>
+<input type="hidden" name="_form" value="{{ hash('sha256', 'academic/sessions/show.blade.php:4'.'|'.(route('sessions.portals', $session))) }}">@csrf
+<x-form-field :scope="hash('sha256', 'academic/sessions/show.blade.php:4'.'|'.(route('sessions.portals', $session)))" name="minutes" label="Duración en minutos" type="number" :value="config('attendance.registration_window_minutes')" min="1" max="60" required/>
+<div class="mb-3">
+    <span class="form-label d-block">Métodos habilitados</span>
+    @foreach(['nfc'=>'Credencial NFC','nfc_tag'=>'Etiqueta compartida','qr'=>'QR','link'=>'Enlace','manual'=>'Manual'] as $key=>$label)
+        <label class="form-check form-check-inline">
+            <input class="form-check-input" type="checkbox" name="methods[]" value="{{ $key }}" @checked($session->effectiveAttendanceModality() === 'online' ? $key !== 'nfc' : $key !== 'link')>
+            <span class="form-check-label">{{ $label }}</span>
+        </label>
+    @endforeach
+</div>
+@if($session->effectiveAttendanceModality() === 'in_person' && auth()->user()->role === \App\Enums\Role::Teacher && auth()->id() === $session->offering->teacher_id)
+    <div class="mb-3">
+        <label class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" role="switch" name="qr_location_required" value="1" aria-describedby="qr-location-help" checked>
+            <span class="form-check-label">Validar ubicación para QR</span>
+        </label>
+        <p class="form-hint mb-0" id="qr-location-help">Aplica al QR proyectado y al de la terminal física. Para abrir sin pedir ubicación, desmarca también Enlace y Etiqueta compartida.</p>
+    </div>
+@endif
+@if($portal && $session->effectiveAttendanceModality() === 'in_person' && !$portal->geo_reference
+    && (array_intersect(['link', 'nfc_tag'], $portal->enabled_methods)
+        || ($portal->qr_location_required !== false && in_array('qr', $portal->enabled_methods, true))))
+    <p role="status">Falta la referencia de ubicación. Abre una nueva ventana para usar los métodos que la requieren.</p>
+@endif
 @if($session->effectiveAttendanceModality() === 'in_person')
+<p class="form-hint">Cuando se requiere ubicación, el sistema usa la lectura del docente como referencia fija durante esta ventana. La distancia más ambas incertidumbres debe ser de hasta {{ config('geolocation.radius_m') }} m.</p>
 @include('attendance.location-acquisition')
 <p class="mt-3" role="status" data-geo-alternative hidden>No hemos podido validar tu ubicación. Reintenta en un lugar con mejor señal o abre el registro solo con NFC y Manual.</p>
 @endif

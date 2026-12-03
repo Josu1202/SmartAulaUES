@@ -108,9 +108,8 @@ class AcademicRegistry
                 }
                 // Session scheduling also locks the destination teacher before checking overlaps.
                 foreach ($record->sessions()->where('state', 'scheduled')->where('ends_at', '>', now())->orderBy('id')->get() as $session) {
-                    if (ClassSession::whereHas('offering', fn ($q) => $q->where('teacher_id', $teacher->id))
-                        ->where('offering_id', '!=', $record->id)->whereNotIn('state', ['cancelled', 'unstarted'])
-                        ->where('starts_at', '<', $session->ends_at)->where('ends_at', '>', $session->starts_at)->exists()) {
+                    if (ClassSession::overlappingTeacherSchedule($teacher->id, $session->starts_at, $session->ends_at)
+                        ->where('offering_id', '!=', $record->id)->exists()) {
                         $this->fail('teacher_id', 'El nuevo docente tiene un conflicto con la sesión #'.$session->id.'.');
                     }
                 }

@@ -41,8 +41,21 @@ class SessionWorkflow
                 $this->fail('ends_at', 'El horario debe terminar después del inicio y quedar dentro de las fechas del cómputo.');
             }
             User::lockForUpdate()->findOrFail($offering->teacher_id);
-            if (ClassSession::whereHas('offering', fn ($q) => $q->where('teacher_id', $offering->teacher_id))->whereNotIn('state', ['cancelled', 'unstarted'])->where('starts_at', '<', $end->utc())->where('ends_at', '>', $start->utc())->when($record->exists, fn ($q) => $q->whereKeyNot($record->id))->exists()) {
-                $this->fail('starts_at', 'El docente ya tiene otra sesión en este horario.');
+            $conflict = ClassSession::overlappingTeacherSchedule($offering->teacher_id, $start->utc(), $end->utc())
+                ->when($record->exists, fn ($query) => $query->whereKeyNot($record->id))
+                ->with('offering.subject')->orderBy('starts_at')->orderBy('id')->first();
+            if ($conflict) {
+                $timezone = $start->timezoneName;
+                $conflictStart = $conflict->starts_at->timezone($timezone);
+                $conflictEnd = $conflict->schedulingEnd()->timezone($timezone);
+                $this->fail('starts_at', sprintf(
+                    'El horario coincide con %s, grupo %s (%s), del %s al %s. Consulta la agenda o elige otro horario.',
+                    $conflict->offering->subject->name,
+                    $conflict->offering->group_code,
+                    $conflict->state->label(),
+                    $conflictStart->format('d/m/Y H:i'),
+                    $conflictEnd->format($conflictStart->isSameDay($conflictEnd) ? 'H:i' : 'd/m/Y H:i'),
+                ));
             }
             $before = $record->exists ? $this->audit->snapshot($record) : null;
             if ($record->exists && blank($data['reason'] ?? null)) {

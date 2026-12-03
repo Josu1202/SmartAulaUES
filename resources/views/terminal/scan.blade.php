@@ -7,14 +7,19 @@
     <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-primary" data-camera>Activar cámara</button>
         <button type="button" class="btn btn-outline-dark" data-reset>Cancelar</button>
-        <button type="button" class="btn btn-primary" data-confirm hidden>Confirmar asistencia</button>
     </div>
     <video muted playsinline class="w-100 mt-3" style="max-width: 32rem" hidden></video>
-    <p class="live-status mt-3" role="status" data-status>Autoriza el acceso a la cámara cuando el navegador lo solicite.</p>
+    <div class="live-status my-3" role="status" aria-atomic="true" data-status>
+        <strong class="d-block" data-status-title>Escanea el QR de la terminal</strong>
+        <p class="mb-0" data-status-detail>Autoriza el acceso a la cámara cuando el navegador lo solicite.</p>
+    </div>
+    <div class="mb-3" data-confirm-action hidden>
+        <button type="button" class="btn btn-primary" data-confirm>Confirmar asistencia</button>
+    </div>
     <form data-manual autocomplete="off">
-        <label class="form-label" for="terminal-short-code">Introducir token de 20 caracteres</label>
-        <div class="d-flex flex-wrap gap-2">
-            <input id="terminal-short-code" class="form-control w-auto" pattern="[A-Z2-7]{20}" maxlength="20" spellcheck="false" required>
+        <label class="form-label" for="terminal-short-code">Código de 20 caracteres</label>
+        <div class="terminal-code-entry d-flex flex-wrap gap-2">
+            <input id="terminal-short-code" class="form-control w-auto" pattern="[A-Z2-7]{20}" maxlength="20" spellcheck="false" autocapitalize="characters" required>
             <button class="btn btn-outline-dark">Consultar código</button>
         </div>
     </form>

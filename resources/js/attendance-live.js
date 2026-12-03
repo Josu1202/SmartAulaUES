@@ -88,6 +88,15 @@ export function initializeAttendanceConsole(root) {
     let portalMethods = JSON.parse(root.dataset.portalMethods || '[]');
     const memory = new EventMemory();
     const closePortal = root.querySelector('[data-live-close-portal]');
+    const openForm = root.querySelector('[data-open-portal]');
+    const qrLocation = openForm.querySelector('[name="qr_location_required"]');
+    const qrPolicy = root.querySelector('[data-portal-qr-policy]');
+    if (qrLocation) {
+        const qrMethod = openForm.querySelector('[name="methods[]"][value="qr"]');
+        const updateControl = () => { qrLocation.disabled = !qrMethod.checked; };
+        qrMethod.addEventListener('change', updateControl);
+        updateControl();
+    }
     const compatible = window.isSecureContext && 'NDEFReader' in window;
     const location = createLocationAcquisition(root, JSON.parse(root.dataset.geoOptions));
     let geographicFailures = 0;
@@ -106,6 +115,7 @@ export function initializeAttendanceConsole(root) {
         start.disabled = true; stop.disabled = true;
         if (tagButton) tagButton.hidden = true;
         root.querySelector('[data-portal-share]').hidden = true;
+        if (qrPolicy) qrPolicy.hidden = true;
         document.querySelector('[data-session-portal-status]').textContent = 'Vencido';
         document.querySelectorAll('[data-manual-attendance]').forEach(form => form.querySelector('button').disabled = !form.dataset.pendingEvent);
     };
@@ -115,13 +125,16 @@ export function initializeAttendanceConsole(root) {
         button.disabled = !portalId || resourceExpired(root.dataset.portalExpires) || !portalMethods.includes('manual');
     });
     if (!compatible) { start.disabled = true; status(panel, 'NFC requiere HTTPS y un Android compatible. Puedes usar los otros métodos habilitados.'); }
-    root.querySelector('[data-open-portal]').addEventListener('submit', async event => {
+    openForm.addEventListener('submit', async event => {
         event.preventDefault(); if (busy || opening || location.busy) return; opening = true; const form = event.currentTarget; const button = form.querySelector('[data-open-portal-submit]'); button.disabled = true; if (location.measureButton) location.measureButton.disabled = true; closePortal.disabled = true; start.disabled = true;
         try {
             await stopReading(); start.disabled = true;
             const values = new FormData(form);
             const body = { minutes: Number(values.get('minutes')), methods: values.getAll('methods[]') };
-            if (root.dataset.geoRequired === 'true' && body.methods.some(method => ['qr', 'link', 'nfc_tag'].includes(method))) {
+            if (qrLocation && body.methods.includes('qr')) body.qr_location_required = values.has('qr_location_required');
+            const requiresLocation = body.methods.some(method => method === 'link' || method === 'nfc_tag'
+                || (method === 'qr' && body.qr_location_required !== false));
+            if (root.dataset.geoRequired === 'true' && requiresLocation) {
                 status(panel, 'Obteniendo la ubicación que se usará como referencia fija del registro…');
                 body.location = await location.acquire();
             }
@@ -133,6 +146,11 @@ export function initializeAttendanceConsole(root) {
             document.querySelectorAll('[data-manual-portal]').forEach(input => input.value = String(portalId));
             const share = root.querySelector('[data-portal-share]'); share.hidden = false;
             root.querySelector('[data-portal-expiry]').textContent = 'Registro abierto hasta ' + new Date(result.expires_at).toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', timeZone: 'America/El_Salvador' });
+            if (qrPolicy) {
+                qrPolicy.hidden = root.dataset.geoRequired !== 'true' || !result.methods.includes('qr');
+                qrPolicy.textContent = result.qr_location_required === false
+                    ? 'QR vigente sin validación de ubicación.' : 'QR vigente con validación de ubicación.';
+            }
             const qr = root.querySelector('[data-portal-qr]'); qr.hidden = !result.qr; if (result.qr) qr.src = result.qr; else qr.removeAttribute('src');
             const copy = root.querySelector('[data-copy-link]'); copy.hidden = !result.url;
             copy.onclick = async () => { try { await navigator.clipboard.writeText(result.url); status(panel, 'Enlace copiado. Compártelo con los estudiantes de esta clase.'); } catch { status(panel, 'El navegador bloqueó copiar el enlace. Revisa los permisos del portapapeles.', 'error'); } };
@@ -147,7 +165,7 @@ export function initializeAttendanceConsole(root) {
     closePortal.addEventListener('click', async () => {
         if (!portalId || busy || opening) return;
         closePortal.disabled = true;
-        try { await stopReading(); await jsonRequest(root.dataset.portalCloseBase + '/' + portalId + '/close', {}); portalId = null; portalMethods = []; start.disabled = true; root.dataset.portal = ''; root.dataset.portalMethods = '[]'; root.querySelector('[data-portal-share]').hidden = true; document.querySelectorAll('[data-manual-portal]').forEach(input => input.value = ''); document.querySelectorAll('[data-manual-attendance]').forEach(form => form.querySelector('button').disabled = !form.dataset.pendingEvent); document.querySelector('[data-session-portal-status]').textContent = 'Cerrado'; status(panel, 'Registro cerrado.'); }
+        try { await stopReading(); await jsonRequest(root.dataset.portalCloseBase + '/' + portalId + '/close', {}); portalId = null; portalMethods = []; start.disabled = true; root.dataset.portal = ''; root.dataset.portalMethods = '[]'; root.querySelector('[data-portal-share]').hidden = true; if (qrPolicy) qrPolicy.hidden = true; document.querySelectorAll('[data-manual-portal]').forEach(input => input.value = ''); document.querySelectorAll('[data-manual-attendance]').forEach(form => form.querySelector('button').disabled = !form.dataset.pendingEvent); document.querySelector('[data-session-portal-status]').textContent = 'Cerrado'; status(panel, 'Registro cerrado.'); }
         catch(error) { status(panel, error.message, 'error'); closePortal.disabled = false; }
     });
     async function sendReading(packet) {
