@@ -1,6 +1,9 @@
-@props(['title', 'subtitle' => '', 'eyebrow' => 'ESPACIO ACADÉMICO'])
+@props(['title', 'subtitle' => '', 'eyebrow' => null])
 <div class="page-heading">
-    <div><span class="eyebrow">{{ $eyebrow }}</span>
+    <div>
+        @if ($eyebrow)
+            <span class="eyebrow">{{ $eyebrow }}</span>
+        @endif
         <h1>{{ $title }}</h1>
         @if ($subtitle)
             <p>{{ $subtitle }}</p>

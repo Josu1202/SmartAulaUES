@@ -26,3 +26,8 @@ Licencia completa: licenses/jsqr-Apache-2.0.txt.
 Composer y npm conservan versiones, autores y licencias de las demás
 dependencias en sus lockfiles y paquetes. Los recursos de public/build
 derivan de estas fuentes y del diseño propio de SmartAulaUES.
+
+El firmware usa Arduino-ESP32, Adafruit PN532 y BusIO, ArduinoJson, U8g2
+y el generador QRCode de Richard Moore. firmware/terminal/Compilar.ps1
+fija las versiones y huellas de las bibliotecas que descarga. Sus paquetes
+conservan los avisos y textos de licencia de sus autores.

@@ -14,6 +14,7 @@ if (! file_exists('.env')) {
 }
 $commands = [
     [PHP_BINARY, 'artisan', 'migrate', '--no-interaction'],
+    [PHP_BINARY, 'artisan', 'app:create-coordinator', '--local-defaults', '--no-interaction'],
     ['npm', 'ci'], ['npm', 'run', 'build'],
 ];
 // Setup is also used on an existing checkout. Never rotate an installed encryption key.

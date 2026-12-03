@@ -20,8 +20,7 @@
                     aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menú" data-menu-toggle><x-icon
                         name="menu" /></button><span class="topbar-crumb">Espacio
                     académico<span>/</span><strong>@yield('title', 'Inicio')</strong></span></div>
-            <div class="d-flex align-items-center gap-3"><span
-                    class="demo-pill d-none d-sm-inline-flex">Campus</span>
+            <div class="d-flex align-items-center gap-3">
                 <div class="dropdown"><button class="user-menu" type="button"
                         aria-label="Menú de {{ auth()->user()->name }}" data-bs-toggle="dropdown"
                         aria-expanded="false"><span
@@ -51,7 +50,7 @@
             <p class="alert alert-warning" data-offline-warning role="status" tabindex="-1" hidden>Estás sin conexión. Mantén esta página abierta para conservar los campos y vuelve a enviar cuando se restablezca la conexión.</p>
             @yield('content')
         </main>
-        <footer class="smartaulaues-footer"><span>Asistencia académica universitaria</span><span>{{ config('smartaulaues.name') }} ·
+        <footer class="smartaulaues-footer"><span>Universidad de El Salvador</span><span>{{ config('smartaulaues.name') }} ·
                 v{{ config('smartaulaues.version') }}</span></footer>
     </div>
     @include('help._tour')
