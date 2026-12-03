@@ -31,7 +31,7 @@ class AuditRecorder
             AssessmentPeriod::class => ['offering_id', 'number', 'starts_on', 'ends_on', 'state', 'policy_version', 'closed_at', 'current_report_id', 'reopened_at', 'closure_issues'],
             Enrollment::class => ['offering_id', 'student_id', 'active_from', 'active_to'],
             ClassSession::class => ['offering_id', 'period_id', 'starts_at', 'ends_at', 'started_at', 'finalized_at', 'modality', 'event_attendance_mode', 'state', 'change_reason'],
-            AttendancePortal::class => ['session_id', 'opens_at', 'expires_at', 'closed_at', 'enabled_methods', 'access_modality', 'qr_location_required'],
+            AttendancePortal::class => ['session_id', 'opens_at', 'expires_at', 'closed_at', 'enabled_methods', 'access_modality', 'qr_location_required', 'location_required'],
             ReaderSession::class => ['portal_id', 'teacher_id', 'label', 'expires_at', 'state'],
             NfcCredential::class => ['user_id', 'state', 'pending_expires_at', 'activated_at', 'revoked_at'],
             Attendance::class => ['offering_id', 'enrollment_id', 'session_id', 'status', 'method', 'recorded_by', 'recorded_at'],

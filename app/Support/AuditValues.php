@@ -24,13 +24,14 @@ final class AuditValues
             'modality' => 'Modalidad', 'event_attendance_mode' => 'Ubicación del evento', 'change_reason' => 'Motivo del cambio', 'session_id' => 'Sesión',
             'opens_at' => 'Apertura del registro', 'expires_at' => 'Vencimiento', 'enabled_methods' => 'Métodos de registro', 'access_modality' => 'Modalidad de registro',
             'qr_location_required' => 'Ubicación obligatoria para QR',
+            'location_required' => 'Validación de ubicación del registro',
             'portal_id' => 'Ventana de registro', 'label' => 'Nombre del lector', 'user_id' => 'Cuenta', 'pending_expires_at' => 'Plazo de activación',
             'activated_at' => 'Activación', 'revoked_at' => 'Revocación', 'enrollment_id' => 'Inscripción', 'method' => 'Método de registro',
             'recorded_by' => 'Responsable del registro', 'recorded_at' => 'Fecha del registro', 'reason' => 'Motivo', 'resolved_by' => 'Responsable de resolución',
             'resolution_note' => 'Resolución', 'resolved_at' => 'Fecha de resolución', 'kind' => 'Tipo de importación', 'count' => 'Registros importados'];
         $rows = [];
         foreach ($values as $key => $value) {
-            if ($key !== 'must_change_password' && ! ($key === 'qr_location_required' && is_bool($value))
+            if ($key !== 'must_change_password' && ! (in_array($key, ['qr_location_required', 'location_required'], true) && (is_bool($value) || $value === null))
                 && preg_match('/password|token|hash|location|latitude|longitude|geo_reference/i', (string) $key)) {
                 $rows[] = 'Información protegida: no se muestra.';
 

@@ -25,9 +25,12 @@ class AttendanceController extends Controller
             'methods.*' => ['required', 'in:nfc,qr,link,manual,nfc_tag', 'distinct'],
             'minutes' => ['required', 'integer', 'between:1,60'],
             'qr_location_required' => ['sometimes', 'boolean'],
+            'location_required' => ['sometimes', 'boolean'],
         ]);
         $result = $manager->open($request->user(), $session, $data['methods'], $data['minutes'],
-            $request->input('location'), (bool) ($data['qr_location_required'] ?? true));
+            $request->input('location'),
+            qrLocationRequired: (bool) ($data['qr_location_required'] ?? true),
+            locationRequired: isset($data['location_required']) ? (bool) $data['location_required'] : null);
         $url = route('checkin.show', $result['portal']).'?method=link#t='.$result['token'];
         $qrUrl = route('checkin.show', $result['portal']).'?method=qr#t='.$result['token'];
         $png = in_array('qr', $data['methods']) ? (new Builder(writer: new PngWriter, data: $qrUrl, size: 280, margin: 12))->build()->getDataUri() : null;
@@ -36,6 +39,7 @@ class AttendanceController extends Controller
             'portal_id' => $result['portal']->id, 'expires_at' => $result['portal']->expires_at->toIso8601String(),
             'url' => in_array('link', $data['methods']) ? $url : null, 'qr' => $png, 'methods' => $data['methods'],
             'qr_location_required' => $result['portal']->qr_location_required,
+            'location_required' => $result['portal']->location_required,
             'nfc_tag_url' => in_array('nfc_tag', $data['methods']) ? route('checkin.show', $result['portal']).'?method=nfc_tag#t='.$result['token'] : null,
         ], 201);
     }

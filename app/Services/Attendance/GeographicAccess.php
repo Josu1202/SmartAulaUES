@@ -11,7 +11,7 @@ class GeographicAccess
     public function requiresLocation(ClassSession $session, ?AttendancePortal $portal = null, string $method = 'qr'): bool
     {
         return match ($session->effectiveAttendanceModality()) {
-            'in_person' => $method !== 'qr' || $portal?->qr_location_required !== false,
+            'in_person' => $portal?->validatesLocationFor($method) ?? in_array($method, AttendancePortal::LOCATION_METHODS, true),
             'online' => false,
             default => $this->reject('La modalidad de la sesión no está configurada. Consulta al docente.', 'geo_configuration'),
         };
