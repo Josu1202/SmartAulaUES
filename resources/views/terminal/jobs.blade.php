@@ -31,13 +31,20 @@
             <a class="btn btn-outline-dark mt-3" href="{{ route('admin.terminal-jobs.batch.show') }}">Continuar lote en curso</a>
         @elseif($terminals->isNotEmpty() && $students->isNotEmpty())
             <p class="mt-3">Selecciona estudiantes de esta página. Prepara una etiqueta nueva para cada estudiante y espera la confirmación antes de avanzar.</p>
-            <form method="post" action="{{ route('admin.terminal-jobs.batch.start') }}">
+            <form method="post" action="{{ route('admin.terminal-jobs.batch.start') }}" data-selection-form>
                 @csrf
                 <fieldset class="mb-3">
                     <legend class="form-label">Estudiantes del lote</legend>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <label class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" data-select-all>
+                            <span class="form-check-label">Seleccionar todos</span>
+                        </label>
+                        <span class="text-secondary" data-selection-count aria-live="polite">0 seleccionados</span>
+                    </div>
                     @foreach($students as $student)
                         <label class="form-check">
-                            <input class="form-check-input" type="checkbox" name="student_ids[]" value="{{ $student->id }}" @checked(in_array((string) $student->id, (array) old('student_ids', []), true))>
+                            <input class="form-check-input" type="checkbox" name="student_ids[]" value="{{ $student->id }}" data-select-student @checked(in_array((string) $student->id, (array) old('student_ids', []), true))>
                             <span class="form-check-label">{{ $student->student_code }} · {{ $student->name }}</span>
                         </label>
                     @endforeach
