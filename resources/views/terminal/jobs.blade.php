@@ -5,15 +5,58 @@
 <x-page-heading title="Escritura NFC en terminal" subtitle="La credencial se activa cuando la terminal vuelve a leer la etiqueta y el servidor confirma." />
 <section class="card card-body mb-3" aria-labelledby="write-student-search">
 <h2 class="h4" id="write-student-search">Estudiantes activos</h2>
-<form method="get" class="mb-3">
-    <label class="form-label">Buscar por nombre o carné <input name="q" class="form-control" maxlength="80" value="{{ request('q') }}"></label>
-    <button class="btn btn-outline-dark">Buscar</button>
+<form method="get" class="row g-2 align-items-end">
+    <div class="col-md">
+        <label class="form-label" for="write-search">Buscar por nombre o carné</label>
+        <input id="write-search" name="q" class="form-control" maxlength="80" value="{{ request('q') }}">
+    </div>
+    <div class="col-md">
+        <label class="form-label" for="write-year">Año de carrera</label>
+        <select id="write-year" name="study_year" class="form-select">
+            <option value="">Todos los años</option>
+            @foreach(\App\Models\User::studyLevels() as $level => $label)
+                <option value="{{ $level }}" @selected((string) request('study_year') === (string) $level)>{{ $label }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-auto"><button class="btn btn-outline-dark">Buscar</button></div>
 </form>
 @if($students->isEmpty())<p class="text-secondary mb-0">No hay estudiantes activos para esta búsqueda.</p>@endif
 {{ $students->links() }}
 </section>
+<section class="card card-body mb-3">
+    <details @if($hasBatch || $errors->has('batch') || $errors->has('student_ids')) open @endif>
+        <summary class="fw-semibold">Emisión secuencial por lote</summary>
+        @if($hasBatch)
+            <a class="btn btn-outline-dark mt-3" href="{{ route('admin.terminal-jobs.batch.show') }}">Continuar lote en curso</a>
+        @elseif($terminals->isNotEmpty() && $students->isNotEmpty())
+            <p class="mt-3">Selecciona estudiantes de esta página. Prepara una etiqueta nueva para cada estudiante y espera la confirmación antes de avanzar.</p>
+            <form method="post" action="{{ route('admin.terminal-jobs.batch.start') }}">
+                @csrf
+                <fieldset class="mb-3">
+                    <legend class="form-label">Estudiantes del lote</legend>
+                    @foreach($students as $student)
+                        <label class="form-check">
+                            <input class="form-check-input" type="checkbox" name="student_ids[]" value="{{ $student->id }}" @checked(in_array((string) $student->id, (array) old('student_ids', []), true))>
+                            <span class="form-check-label">{{ $student->student_code }} · {{ $student->name }}</span>
+                        </label>
+                    @endforeach
+                </fieldset>
+                <label class="form-label" for="batch-terminal">Terminal del lote</label>
+                <select class="form-select mb-3" name="terminal_id" id="batch-terminal" required>
+                    @foreach($terminals as $terminal)
+                        <option value="{{ $terminal->id }}">{{ $terminal->name }}</option>
+                    @endforeach
+                </select>
+                <button class="btn btn-primary">Preparar lote</button>
+            </form>
+        @else
+            <p class="mt-3 mb-0">Selecciona una búsqueda con estudiantes activos y conecta una terminal con escritura NFC para preparar el lote.</p>
+        @endif
+    </details>
+</section>
 <section class="mb-3" aria-labelledby="write-availability">
-<h2 class="h4" id="write-availability">Disponibilidad de terminales</h2>
+<h2 class="h4" id="write-availability">Escritura individual</h2>
 @if ($terminals->isNotEmpty() && $students->isNotEmpty())
     <form method="post" action="{{ route('admin.terminal-jobs.issue') }}" class="card card-body mb-3">
         @csrf

@@ -29,6 +29,7 @@ use App\Http\Controllers\ReportPdfController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\TerminalController;
 use App\Http\Controllers\TerminalQrController;
+use App\Http\Controllers\TerminalWriteBatchController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/dashboard');
@@ -114,6 +115,11 @@ Route::middleware(['auth', 'active', 'auth.session', 'password.changed'])->group
         Route::prefix('nfc-credentials/terminal-jobs')->name('terminal-jobs.')->group(function (): void {
             Route::get('/', [PhysicalTerminalController::class, 'jobs'])->name('index');
             Route::post('/', [PhysicalTerminalController::class, 'issue'])->middleware('throttle:20,1')->name('issue');
+            Route::get('/batch', [TerminalWriteBatchController::class, 'show'])->name('batch.show');
+            Route::post('/batch', [TerminalWriteBatchController::class, 'start'])->middleware('throttle:10,1')->name('batch.start');
+            Route::get('/batch/{batch}/signal', [TerminalWriteBatchController::class, 'signal'])->whereUuid('batch')->middleware('throttle:45,1')->name('batch.signal');
+            Route::post('/batch/{batch}/{operation}', [TerminalWriteBatchController::class, 'operate'])->whereUuid('batch')
+                ->whereIn('operation', ['prepare', 'retry', 'skip', 'finish'])->middleware('throttle:30,1')->name('batch.operate');
             Route::delete('/{command}', [PhysicalTerminalController::class, 'cancel'])->whereUuid('command')->name('cancel');
         });
         Route::post('/offerings/{offering}/state/{operation}', [AdminOfferingController::class, 'state'])->whereIn('operation', ['deactivate', 'reactivate', 'expire-resources'])->name('offerings.state');
