@@ -1,11 +1,12 @@
 [CmdletBinding()]
-param([string]$Port = 'COM6', [ValidateSet('Configurar','Estado','Prueba','PruebaNfc')][string]$Accion = 'Configurar')
+param([string]$Port = 'COM6', [ValidateSet('Configurar','Estado','Prueba','PruebaNfc','DiagnosticoNfc')][string]$Accion = 'Configurar')
 
 $ErrorActionPreference = 'Stop'
 $command = switch ($Accion) {
     'Estado' { 'STATUS' }
     'Prueba' { 'TEST' }
     'PruebaNfc' { 'TEST-NFC' }
+    'DiagnosticoNfc' { 'DIAG-NFC' }
     'Configurar' {
         $ssid = Read-Host 'Nombre de la red Wi-Fi de 2,4 GHz'
         $wifi = Read-Host 'Contraseña del Wi-Fi' -AsSecureString
@@ -41,9 +42,14 @@ try {
     $capture = [Text.StringBuilder]::new()
     $watch = [Diagnostics.Stopwatch]::StartNew()
     $response = 'Configuracion (guardada|privada invalida)|No se pudo guardar|Estado \||Prueba local de OLED|Prueba de avisos NFC terminada|Avisos NFC no disponibles|Termina el registro NFC'
-    while ($watch.ElapsedMilliseconds -lt 8000) {
+    $timeout = if ($Accion -eq 'DiagnosticoNfc') { 18000 } else { 8000 }
+    if ($Accion -eq 'DiagnosticoNfc') {
+        Write-Host 'Acerca una tarjeta al PN532 para identificar su formato sin escribir.'
+        $response = 'Diagnostico NFC \|'
+    }
+    while ($watch.ElapsedMilliseconds -lt $timeout) {
         [void]$capture.Append($serial.ReadExisting())
-        if ($capture.ToString() -match $response) { break }
+        if ($capture.ToString() -match "(?m)^($response).*\n") { break }
         Start-Sleep -Milliseconds 100
     }
     $result = $capture.ToString() -split '\r?\n' |
