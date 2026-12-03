@@ -11,20 +11,17 @@
 
 <body class="login-page">
     <main class="login-shell">
-        <section class="login-story"><x-logo />
-            <div class="login-story-copy"><span class="eyebrow">CONECTAMOS CADA CLASE</span>
-                <h1>La asistencia.<br>Más simple.<br><span>Más conectada.</span></h1>
-                <p>Un espacio para organizar tus clases y acompañar cada paso de la vida universitaria.</p>
-                <div class="login-methods"><span><x-icon name="nfc" />NFC</span><span><x-icon
-                            name="checklist" />Asistencia</span><span><x-icon name="chart" />Seguimiento</span></div>
-            </div><small>Asistencia académica universitaria</small>
-            <div class="story-orbit" aria-hidden="true"></div>
+        <section class="login-story" aria-label="Universidad de El Salvador">
+            <x-logo />
+            <div class="login-story-copy">
+                <h2>Universidad de El Salvador</h2>
+                <p>Registro de asistencia y seguimiento de clases.</p>
+            </div>
         </section>
         <section class="login-form-area">
-            <div class="login-form-wrap"><span
-                    class="demo-pill">Portal universitario</span>
-                <h2>Bienvenido a {{ config('smartaulaues.name') }}</h2>
-                <p class="text-secondary mb-4">Inicia sesión con tu cuenta asignada.</p>
+            <div class="login-form-wrap">
+                <h1>Iniciar sesión</h1>
+                <p class="text-secondary mb-4">Accede con la cuenta que te asignó Coordinación.</p>
                 @if ($errors->any())
                     <div class="alert alert-danger" id="login-error" role="alert">{{ $errors->first() }}</div>
                 @endif
@@ -46,7 +43,7 @@
                             name="arrow" /></button>
                 </form>
                 <div class="login-help"><x-icon name="lock" />
-                    <p>Si necesitas una cuenta o ayuda con tu acceso, consulta a coordinación.</p>
+                    <p>Si olvidaste tu contraseña, solicita el restablecimiento a Coordinación.</p>
                 </div>
                 <small class="login-version">{{ config('smartaulaues.name') }} · v{{ config('smartaulaues.version') }}</small>
             </div>

@@ -12,7 +12,11 @@ if (file_exists($path)) {
 $settings = ['APP_NAME' => 'SmartAulaUES', 'APP_ENV' => 'local', 'APP_DEBUG' => 'false',
     'APP_KEY' => 'base64:'.base64_encode(random_bytes(32)), 'APP_URL' => 'http://127.0.0.1:8085',
     'DB_HOST' => '127.0.0.1', 'DB_PORT' => '55433', 'DB_DATABASE' => 'smartaulaues_local',
-    'DB_PASSWORD' => bin2hex(random_bytes(24))];
+    'DB_PASSWORD' => bin2hex(random_bytes(24)), 'LOCAL_COORDINATOR_PASSWORD' => bin2hex(random_bytes(12))];
+if (in_array('--native', $argv, true)) {
+    $settings['APP_URL'] = 'http://127.0.0.1:8080';
+    $settings['DB_PORT'] = '5432';
+}
 $contents = file_get_contents(dirname(__DIR__).'/.env.example');
 foreach ($settings as $name => $value) {
     $contents = preg_replace('/^'.preg_quote($name, '/').'=.*$/m', $name.'='.$value, $contents);

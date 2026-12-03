@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Inicio')
 @section('content')
-    <x-page-heading :title="'Hola, ' . $user->name" subtitle="Tu espacio académico, en una sola vista."><span class="today-label"><x-icon
+    <x-page-heading :title="'Hola, ' . $user->name"><span class="today-label"><x-icon
                 name="calendar" />{{ now()->timezone(config('smartaulaues.display_timezone'))->locale('es')->translatedFormat('d M Y') }}</span></x-page-heading>
     @if($studentAttendance)
         <div class="dashboard-grid mb-4">
@@ -9,18 +9,13 @@
             @include('dashboard.upcoming')
         </div>
     @else
-    <section class="dashboard-hero">
-        <div><span class="eyebrow">CADA CLASE CUENTA</span>
-            <h2>{{ $user->role === \App\Enums\Role::Student ? 'Tu recorrido académico.' : 'Tu campus, conectado.' }}</h2>
-            <p>{{ $user->role === \App\Enums\Role::Student ? 'Consulta tus materias y las próximas sesiones de tus grupos.' : 'Organiza tus grupos y prepara el seguimiento de cada clase.' }}
-            </p><a class="btn hero-button" href="{{ route('offerings.index') }}">Ver mis grupos<x-icon name="arrow" /></a>
-        </div>
-        <div class="hero-graphic" aria-hidden="true">
-            <div class="hero-orbit"></div>
-            <div class="hero-mini-card"><x-icon name="book" /><span>Vida académica<small>En un mismo
-                        espacio</small></span><span class="hero-check"><x-icon name="check" /></span></div>
-            <div class="hero-nfc"><x-icon name="nfc" /></div>
-            <div class="hero-grid"><span></span><span></span><span></span><span></span></div>
+    <section class="card dashboard-overview mb-4">
+        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+                <h2 class="card-title mb-1">{{ $user->role === \App\Enums\Role::Student ? 'Mis materias' : 'Materias y grupos' }}</h2>
+                <p class="text-secondary mb-0">Consulta los grupos del ciclo, sus sesiones y el historial de asistencia.</p>
+            </div>
+            <a class="btn btn-outline-dark" href="{{ route('offerings.index') }}">Consultar grupos<x-icon name="arrow" /></a>
         </div>
     </section>
     @endif

@@ -1,7 +1,7 @@
 @php($role = auth()->user()->role->value)
 <aside class="smartaulaues-sidebar" id="sidebar" aria-label="Menú principal">
     <a class="sidebar-brand" href="{{ route('dashboard') }}" aria-label="{{ config('smartaulaues.name') }}, ir al inicio"><x-logo /></a>
-    <div class="sidebar-section-title">ESPACIO ACADÉMICO</div>
+    <div class="sidebar-section-title">Área académica</div>
     <nav class="sidebar-nav">
         <a href="{{ route('dashboard') }}" class="sidebar-link {{ request()->routeIs('dashboard') ? 'active' : '' }}"
             @if (request()->routeIs('dashboard')) aria-current="page" @endif><x-icon name="grid" />Inicio</a>
@@ -22,7 +22,7 @@
                     name="users" />Coordinación</a>
             <a href="{{ route('admin.audit.index') }}" class="sidebar-link {{ request()->routeIs('admin.audit.*') ? 'active' : '' }}"><x-icon name="clock" />Bitácora de cambios</a>
         @endif
-        <div class="sidebar-section-title">SEGUIMIENTO</div>
+        <div class="sidebar-section-title">Seguimiento</div>
         <a href="{{ route('calendar.index') }}" class="sidebar-link {{ request()->routeIs('calendar.*') ? 'active' : '' }}"><x-icon name="calendar" />Calendario</a>
         <a href="{{ route('history.index') }}" class="sidebar-link {{ request()->routeIs('history.*') ? 'active' : '' }}"><x-icon name="chart" />Historial académico</a>
         <a href="{{ route('sessions.index') }}" class="sidebar-link {{ request()->routeIs('sessions.*', 'offerings.sessions.*') ? 'active' : '' }}"><x-icon name="calendar" />Sesiones y asistencia</a>
@@ -44,7 +44,7 @@
         @endif
         <a href="{{ route('news.index') }}" class="sidebar-link {{ request()->routeIs('news.*') ? 'active' : '' }}"><x-icon name="bell" />Noticias</a>
         @if (in_array($role, ['coordinator', 'teacher'], true))
-            <div class="sidebar-section-title">TERMINAL MÓVIL</div>
+            <div class="sidebar-section-title">Terminal móvil</div>
             <a href="{{ route('terminal.index') }}"
                 class="sidebar-link {{ request()->routeIs('terminal.*') ? 'active' : '' }}"><x-icon
                     name="nfc" />Terminal NFC</a>
@@ -52,7 +52,4 @@
     @if(auth()->user()?->role === \App\Enums\Role::Student)<a class="sidebar-link {{ request()->routeIs('student.shared-tag') ? 'active' : '' }}" href="{{ route('student.shared-tag') }}" @if(request()->routeIs('student.shared-tag')) aria-current="page" @endif><x-icon name="nfc" />Leer etiqueta compartida</a>@endif</nav>
     <a href="{{ route('help.index') }}" class="sidebar-link mx-3 {{ request()->routeIs('help.*') ? 'active' : '' }}"
         @if (request()->routeIs('help.*')) aria-current="page" @endif><x-icon name="help" />Ayuda</a>
-    <div class="sidebar-bottom"><span
-            class="sidebar-dot"></span>{{ auth()->user()->role->label() }}<small>v{{ config('smartaulaues.version') }}</small>
-    </div>
 </aside>
