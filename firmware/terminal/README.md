@@ -34,6 +34,8 @@ Para compilar con el cargador del core de Arduino, ejecuta `.\firmware\terminal\
 
 3. Recarga **Terminales físicas** y comprueba que la terminal figure **En línea**. Para consultar su estado local, usa `Configurar.ps1 -Port COM6 -Accion Estado`. Si la pantalla indica **Revisando PN532**, verifica la alimentación de 3,3 V, GND común y los cuatro cables SPI del cuadro anterior.
 
+Si ves **Etiqueta incompatible**, deja la terminal sin trabajos ni asignaciones NFC activas. Ejecuta `Configurar.ps1 -Port COM6 -Accion DiagnosticoNfc` y acerca una tarjeta dentro de 15 segundos. La prueba indica si la etiqueta se puede escribir, si ya contiene datos o si está fuera del perfil NDEF tipo 2 del firmware. Solo muestra la longitud del identificador y el diagnóstico, sin escribir la etiqueta.
+
 El firmware y el configurador USB apuntan al host de la demostración. Para otra instalación, actualiza `Host` en `TerminalFirmware.cpp` y la URL de comprobación en `Configurar.ps1`. Usa HTTPS y comprueba que `TerminalCA.h` incluya una raíz que valide el certificado del nuevo host.
 
 ## Probar desde la aplicación

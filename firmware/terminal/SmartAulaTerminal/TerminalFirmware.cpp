@@ -16,7 +16,7 @@
 #include "src/ricmoo/qrcode.h"
 
 constexpr char Host[] = "https://smartaulaues.duckdns.org";
-constexpr char Version[] = "esp32s3-terminal-0.1.1";
+constexpr char Version[] = "esp32s3-terminal-0.1.3";
 constexpr uint8_t Led = 4, Buzzer = 5, Sda = 8, Scl = 9;
 constexpr uint8_t Ss = 10, Mosi = 11, Sck = 12, Miso = 13;
 constexpr uint32_t CardGap = 650;
@@ -89,6 +89,8 @@ bool readerReady = false;
 uint8_t oledAddress = 0, spiFailures = 0;
 uint32_t nextProbe = 0, lastCard = 0;
 bool cardPresent = false;
+bool inspectTag = false;
+uint32_t inspectUntil = 0;
 
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE, Scl, Sda);
 Adafruit_PN532 reader(Ss, &SPI);
@@ -421,18 +423,21 @@ bool claimJob() {
 
 struct Tag { uint8_t uid[10], length; };
 constexpr size_t TagWindow = 96;
+enum class TagRead : uint8_t { Ok, WrongUid, Unreadable, NoNdef, Protected };
 
-bool readType2(const Tag &tag, uint8_t (&bytes)[TagWindow], size_t &length, bool &writable) {
+TagRead readType2(const Tag &tag, uint8_t (&bytes)[TagWindow], size_t &length, bool &writable) {
   uint8_t cap[4];
-  if (tag.length != 7 || !reader.ntag2xx_ReadPage(3, cap) || cap[0] != 0xE1 ||
-      (cap[1] >> 4) != 1 || (cap[3] >> 4) != 0) return false;
+  if (tag.length != 7) return TagRead::WrongUid;
+  if (!reader.ntag2xx_ReadPage(3, cap)) return TagRead::Unreadable;
+  if (cap[0] != 0xE1 || (cap[1] >> 4) != 1) return TagRead::NoNdef;
+  if (cap[3] >> 4) return TagRead::Protected;
   length = min(size_t(cap[2]) * 8, sizeof(bytes));
-  writable = cap[3] == 0 && length >= TerminalNdef::EncodedSize;
-  if (!length) return false;
+  writable = cap[3] == 0;
+  if (!length) return TagRead::NoNdef;
   for (size_t offset = 0; offset < length; offset += 4) {
-    if (!reader.ntag2xx_ReadPage(4 + offset / 4, bytes + offset)) return false;
+    if (!reader.ntag2xx_ReadPage(4 + offset / 4, bytes + offset)) return TagRead::Unreadable;
   }
-  return true;
+  return TagRead::Ok;
 }
 
 bool writeVerifiedPage(uint8_t page, uint8_t *bytes) {
@@ -441,52 +446,89 @@ bool writeVerifiedPage(uint8_t page, uint8_t *bytes) {
          reader.ntag2xx_ReadPage(page, readback) && memcmp(bytes, readback, sizeof(readback)) == 0;
 }
 
-bool writeType2(const char *value) {
-  uint8_t bytes[TerminalNdef::EncodedSize];
-  if (!TerminalNdef::encode(value, bytes)) return false;
-  uint8_t empty[] = {0x03, 0x00, 0xFE, 0x00};
-  if (!writeVerifiedPage(4, empty)) return false;
+bool writeType2(const char *value, const uint8_t *previous, size_t offset) {
+  uint8_t encoded[TerminalNdef::EncodedSize];
+  if (!TerminalNdef::encode(value, encoded)) return false;
+  uint8_t bytes[TerminalNdef::MaxWriteSize]{};
+  memcpy(bytes, previous, offset);
+  memcpy(bytes + offset, encoded, sizeof(encoded));
+  const size_t firstPageOffset = offset & ~size_t(3);
+  const uint8_t firstPage = 4 + firstPageOffset / 4;
+  uint8_t empty[4]{};
+  const size_t prefixInPage = offset - firstPageOffset;
+  memcpy(empty, bytes + firstPageOffset, prefixInPage);
+  empty[prefixInPage] = 0x03;
+  empty[prefixInPage + 2] = 0xFE;
+  if (!writeVerifiedPage(firstPage, empty)) return false;
   // Publish the record length after writing the body. Never touch lock/config pages.
-  for (size_t offset = 4; offset < sizeof(bytes); offset += 4) {
-    if (!writeVerifiedPage(4 + offset / 4, bytes + offset)) return false;
+  for (size_t cursor = firstPageOffset + 4; cursor < offset + sizeof(encoded); cursor += 4) {
+    if (!writeVerifiedPage(4 + cursor / 4, bytes + cursor)) return false;
   }
-  return writeVerifiedPage(4, bytes);
+  return writeVerifiedPage(firstPage, bytes + firstPageOffset);
+}
+
+void reportTag(const Tag &tag, TagRead read, bool writable, bool room, bool blank, bool valid) {
+  const char *result = "formato no reconocido";
+  switch (read) {
+    case TagRead::WrongUid: result = "fuera del perfil Type 2 de esta terminal"; break;
+    case TagRead::Unreadable: result = "memoria Type 2 no legible"; break;
+    case TagRead::NoNdef: result = "sin formato NDEF Type 2 compatible"; break;
+    case TagRead::Protected: result = "lectura Type 2 restringida"; break;
+    case TagRead::Ok:
+      result = !writable ? "Type 2 de solo lectura o protegida" :
+               !room ? "Type 2 sin espacio suficiente" :
+               blank ? "Type 2 vacia, escritura permitida" :
+               valid ? "Type 2 con una credencial SmartAulaUES" : "Type 2 con contenido existente";
+      break;
+  }
+  Serial.printf("Diagnostico NFC | UID de %u bytes | %s\n", unsigned(tag.length), result);
 }
 
 void present(const Tag &tag) {
-  if (pending.kind != Delivery::Empty) return;
-  if (job.phase == Phase::Remove || job.phase == Phase::Sending) return;
-  if (job.phase == Phase::Retap && (job.uidLength != tag.length || memcmp(job.uid, tag.uid, tag.length))) {
-    tell("Etiqueta distinta");
-    signalFeedback(Feedback::Rejected);
-    return;
+  if (!inspectTag) {
+    if (pending.kind != Delivery::Empty || job.phase == Phase::Remove || job.phase == Phase::Sending) return;
+    if (job.phase == Phase::Retap && (job.uidLength != tag.length || memcmp(job.uid, tag.uid, tag.length))) {
+      tell("Etiqueta distinta");
+      signalFeedback(Feedback::Rejected);
+      return;
+    }
+    if (configured && mode != Mode::Write && (mode != Mode::Attendance || !assignment.nfc || due(assignment.until))) return;
+    if (configured && mode == Mode::Attendance && (!canRequest() || !serverReachable)) {
+      tell("Sin conexion");
+      return;
+    }
+    if (mode == Mode::Write && (job.phase == Phase::Empty || due(job.until) || !canRequest() || !serverReachable)) return;
   }
-  if (configured && mode != Mode::Write && (mode != Mode::Attendance || !assignment.nfc || due(assignment.until))) return;
-  if (configured && mode == Mode::Attendance && (!canRequest() || !serverReachable)) {
-    tell("Sin conexion");
-    return;
-  }
-  if (mode == Mode::Write && (job.phase == Phase::Empty || due(job.until) || !canRequest() || !serverReachable)) return;
 
   uint8_t bytes[TagWindow]{};
   size_t length = 0;
   bool writable = false;
-  const bool compatible = readType2(tag, bytes, length, writable);
+  const TagRead read = readType2(tag, bytes, length, writable);
+  const bool compatible = read == TagRead::Ok;
+  const size_t offset = TerminalNdef::writeOffset(bytes, length);
+  const bool room = length >= ((offset + TerminalNdef::EncodedSize + 3) & ~size_t(3));
+  const bool blank = compatible && TerminalNdef::blank(bytes, length);
   Credential value{};
   const bool valid = compatible && TerminalNdef::decode(bytes, length, value);
+  if (inspectTag) {
+    inspectTag = false;
+    reportTag(tag, read, writable, room, blank, valid);
+    return;
+  }
   if (!configured) {
     tell(compatible ? "NFC tipo 2 detectada" : "NFC: otro tipo");
     return;
   }
   if (job.phase == Phase::Place) {
-    if (!compatible || !writable || (!valid && !TerminalNdef::blank(bytes, length)) ||
-        (valid && bytes[0] != 0x03)) {
+    if (!compatible || !writable || !room || (!valid && !blank) ||
+        (valid && bytes[offset] != 0x03)) {
+      reportTag(tag, read, writable, room, blank, valid);
       finishWrite("incompatible");
       return;
     }
     tell("Escribiendo");
     showStatus();
-    if (!writeType2(job.token)) {
+    if (!writeType2(job.token, bytes, offset)) {
       finishWrite("write_error");
       return;
     }
@@ -561,6 +603,18 @@ bool validSettings(const Settings &value) {
 }
 
 void handleLine(const char *line) {
+  if (strcmp(line, "DIAG-NFC") == 0) {
+    if (!readerReady) Serial.println("Diagnostico NFC | PN532 sin respuesta");
+    else if (mode == Mode::Write || pending.kind != Delivery::Empty || (mode == Mode::Attendance && assignment.nfc)) {
+      Serial.println("Diagnostico NFC | terminal ocupada con NFC");
+    } else {
+      inspectTag = true;
+      inspectUntil = millis() + 15000;
+      cardPresent = false;
+      Serial.println("Acerca una tarjeta para diagnosticar");
+    }
+    return;
+  }
   if (strcmp(line, "STATUS") == 0) {
     Serial.printf("Estado | %s | OLED %s | PN532 %s | configurada %s | Wi-Fi %s | HTTPS %s\n", Version,
         oledAddress ? "OK" : "sin respuesta", readerReady ? "OK" : "sin respuesta", configured ? "si" : "no",
@@ -629,7 +683,7 @@ void setup() {
   digitalWrite(Led, LOW);
   digitalWrite(Buzzer, LOW);
   Serial.begin(115200);
-  Serial.println("SmartAulaUES terminal. STATUS | TEST | TEST-NFC | PROVISION privada");
+  Serial.println("SmartAulaUES terminal. STATUS | TEST | TEST-NFC | DIAG-NFC | PROVISION privada");
   feedbackQueue = xQueueCreate(1, sizeof(Feedback));
   if (feedbackQueue && xTaskCreate(feedbackTask, "nfc-avisos", 2048, nullptr, 1, nullptr) != pdPASS) {
     vQueueDelete(feedbackQueue);
@@ -671,6 +725,10 @@ void setup() {
 
 void loop() {
   serialInput();
+  if (inspectTag && due(inspectUntil)) {
+    inspectTag = false;
+    Serial.println("Diagnostico NFC | sin tarjeta");
+  }
   if (configured && WiFi.status() == WL_CONNECTED && !ntpStarted) {
     configTime(0, 0, "time.cloudflare.com", "pool.ntp.org");
     ntpStarted = true;

@@ -7,6 +7,14 @@
 namespace TerminalNdef {
 inline constexpr size_t CredentialLength = 51;
 inline constexpr size_t EncodedSize = 64;
+// NXP NTAG213 data pages at delivery, without the empty NDEF TLV.
+inline constexpr uint8_t FactoryLockControl[] = {0x01, 0x03, 0xA0, 0x0C, 0x34};
+inline constexpr size_t MaxWriteSize = (EncodedSize + sizeof(FactoryLockControl) + 3) & ~size_t(3);
+
+inline size_t writeOffset(const uint8_t *bytes, size_t size) {
+  return size >= sizeof(FactoryLockControl) && memcmp(bytes, FactoryLockControl, sizeof(FactoryLockControl)) == 0
+      ? sizeof(FactoryLockControl) : 0;
+}
 
 inline bool validCredential(const char *value) {
   if (strlen(value) != CredentialLength || memcmp(value, "SIAA:C1:", 8) != 0) return false;
@@ -63,8 +71,8 @@ inline bool decode(const uint8_t *bytes, size_t size, char (&value)[CredentialLe
 }
 
 inline bool blank(const uint8_t *bytes, size_t size) {
-  // A factory Type 2 tag starts with zeroes or an empty NDEF TLV.
-  size_t pos = 0;
+  // Preserve the NTAG213 lock descriptor when accepting its empty factory NDEF.
+  size_t pos = writeOffset(bytes, size);
   while (pos < size && bytes[pos] == 0) ++pos;
   if (pos == size || bytes[pos] == 0xFE) return true;
   return size - pos >= 3 && bytes[pos] == 0x03 && bytes[pos + 1] == 0 && bytes[pos + 2] == 0xFE;
