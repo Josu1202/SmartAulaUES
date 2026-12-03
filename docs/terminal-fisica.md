@@ -42,6 +42,16 @@ El lector web hace POST con sesión y CSRF a `/student/terminal-qr/resolve` con 
 
 El repositorio entrega el contrato del firmware y el cliente de referencia por simulador. La compilación, la escritura NDEF con PN532 y la lectura física desde la OLED requieren identificar esas placas y ensayar el montaje.
 
+## Recuperación de la ESP32-S3 N16R8
+
+El 3 de diciembre de 2026 se confirmó el arranque de la placa de SmartAulaUES con flash XMC `20:7018` (16 MB) y 8 MB de PSRAM. Con el cargador estándar, la placa aceptaba la grabación por USB y entraba en un ciclo de reinicios con `XMC flash startup fail` antes de ejecutar el sketch. El arranque se recuperó con un `bootloader.bin` corregido para ese chip. Se usaron el mismo cable y el conector físico `COM`, que Windows detectó como `COM6` en ese ensayo.
+
+El respaldo local está en `%USERPROFILE%\Documents\SmartAulaUES\terminal-fisica\recuperacion-xmc-207018\SmartAulaOLED`. Contiene `SmartAulaOLED.ino` y el `bootloader.bin` corregido, de 20 096 bytes. SHA-256 del cargador: `e3e5ae4c8a3caac445fcf804a3a5712beb27a572c56bf78ad59ce59ca947e9f2`.
+
+Al cargar otro sketch en esta misma placa, conserva el `bootloader.bin` corregido en la carpeta del `.ino` que vas a subir. De lo contrario, Arduino puede volver a grabar el cargador estándar. Si regresa el error o usas otra placa, comprueba primero el ID mediante `esptool --chip esp32s3 --port COM6 flash-id`, con el puerto actual y el monitor serie cerrado. Este respaldo corresponde a la XMC `20:7018`.
+
+El perfil de diagnóstico documentado en Arduino IDE es `ESP32S3 Dev Module`, `Flash Size: 16MB` y `USB CDC On Boot: Disabled`. Para comprobar el arranque, abre el monitor serie a 115200 y pulsa `RST`. El sketch usa U8g2 con perfil SSD1306 128 × 64, SDA en GPIO 8 y SCL en GPIO 9, y sondea `0x3C` y `0x3D`. Con la OLED desconectada, el aviso de que no hubo respuesta I²C indica que el sketch alcanzó el diagnóstico. Quedan pendientes de documentar la detección y el controlador de la OLED física, así como el ensayo completo de NFC y asistencia por QR.
+
 ## Simulador y ensayo de aceptación
 
 En un ambiente ficticio, configura `SMARTAULAUES_TERMINAL_URL` y `SMARTAULAUES_TERMINAL_SECRET` de forma privada. Ejecuta con Node 24:

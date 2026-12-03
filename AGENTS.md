@@ -9,6 +9,9 @@ del estudiante y A02. El canal ESP32 usa HTTPS, dispositivo y asignación revoca
 relectura NDEF y el registrador compartido. Aplicar la migración solo en un entorno
 autorizado y verificar exclusivamente en `testing/siaa_test`. Conservar versión 0.3.2.
 La referencia del firmware queda en el contrato y simulador hasta identificar módulos físicos.
+03/12/2026: arranque confirmado en ESP32-S3 N16R8 con flash XMC `20:7018`.
+Conservar el `bootloader.bin` corregido junto al `.ino` al reprogramar esa placa.
+Ruta y SHA-256 del respaldo local en la sección de recuperación de `docs/terminal-fisica.md`.
 
 ## Continuidad prioritaria: operación normalizada y datos neutrales
 
