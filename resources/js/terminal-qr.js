@@ -5,12 +5,21 @@ export const isTerminalToken = (value) => typeof value === "string" && value.len
 export function initializeTerminalQr(root) {
     const video = root.querySelector("video");
     const camera = root.querySelector("[data-camera]");
+    const confirmAction = root.querySelector("[data-confirm-action]");
     const confirm = root.querySelector("[data-confirm]");
     const status = root.querySelector("[data-status]");
+    const title = status.querySelector("[data-status-title]");
+    const detail = status.querySelector("[data-status-detail]");
     const manual = root.querySelector("[data-manual]");
     const input = manual.querySelector("input");
     const csrf = document.querySelector('meta[name="csrf-token"]').content;
     let stream, timer, context, packet, operation;
+
+    function showStatus(state, heading, message) {
+        status.dataset.state = state;
+        title.textContent = heading;
+        detail.textContent = message;
+    }
 
     function stopCamera() {
         clearTimeout(timer);
@@ -26,7 +35,7 @@ export function initializeTerminalQr(root) {
         stopCamera();
         context = packet = undefined;
         input.value = "";
-        confirm.hidden = true;
+        confirmAction.hidden = true;
         confirm.disabled = false;
         confirm.textContent = "Confirmar asistencia";
         camera.disabled = false;
@@ -48,9 +57,12 @@ export function initializeTerminalQr(root) {
             headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-TOKEN": csrf },
             body: JSON.stringify(body),
         });
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
+        if (response.status === 401 || response.status === 419 || response.redirected) {
+            throw Object.assign(new Error("Tu sesión en SmartAulaUES venció. Vuelve a iniciar sesión y escanea el QR vigente."), { status: 401 });
+        }
         if (!response.ok) {
-            throw Object.assign(new Error(data.message || "No se pudo completar la solicitud."), { status: response.status });
+            throw Object.assign(new Error(data?.message || "No se pudo completar la solicitud."), { status: response.status, code: data?.code });
         }
         return data;
     }
@@ -59,16 +71,19 @@ export function initializeTerminalQr(root) {
         if (!isTerminalToken(token)) return;
         reset();
         const signal = startOperation();
-        status.textContent = "Consultando el código…";
+        showStatus("pending", "Consultando el QR…", "Estamos buscando la sesión asociada a la terminal.");
         try {
             const data = await send(root.dataset.resolve, { short_token: token }, signal);
             if (signal.aborted) return;
             context = { ...data, short_token: token };
-            status.textContent = data.subject + (data.requires_location ? " · Al confirmar se solicitará tu ubicación." : " · Confirma tu asistencia.");
-            confirm.hidden = false;
+            showStatus("ready", data.subject, data.requires_location
+                ? "Confirma tu asistencia y permite el acceso a tu ubicación si se solicita."
+                : "Este QR permite confirmar tu asistencia sin solicitar tu ubicación.");
+            confirmAction.hidden = false;
         } catch (error) {
             if (signal.aborted) return;
-            status.textContent = error.message;
+            const rejected = error.status >= 400 && error.status < 500 && error.status !== 429;
+            showStatus("error", "No se pudo consultar el QR", rejected ? error.message : "Comprueba tu conexión y vuelve a escanear el código vigente.");
         } finally {
             if (!signal.aborted) camera.disabled = false;
         }
@@ -102,10 +117,11 @@ export function initializeTerminalQr(root) {
     camera.addEventListener("click", async () => {
         reset();
         if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-            status.textContent = "La cámara requiere HTTPS y un navegador compatible.";
+            showStatus("error", "Cámara no disponible", "La cámara requiere HTTPS y un navegador compatible.");
             return;
         }
         const signal = startOperation();
+        showStatus("pending", "Abriendo cámara…", "Autoriza el acceso a la cámara si el navegador lo solicita.");
         try {
             const receivedStream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" } } });
             if (signal.aborted) {
@@ -118,7 +134,7 @@ export function initializeTerminalQr(root) {
             await video.play();
             const decode = await decoder();
             if (signal.aborted) return;
-            status.textContent = "Busca el QR corto en la pantalla de la terminal.";
+            showStatus("ready", "Apunta al QR", "Enfoca el código que aparece en la pantalla de la terminal.");
             async function frame() {
                 if (signal.aborted) return;
                 try {
@@ -129,19 +145,21 @@ export function initializeTerminalQr(root) {
                         void resolve(token);
                         return;
                     }
-                    if (values.length) status.textContent = "El código leído no es un QR de terminal.";
+                    if (values.length && status.dataset.state !== "error") {
+                        showStatus("error", "Código no reconocido", "Apunta al QR de la pantalla de la terminal.");
+                    }
                     timer = setTimeout(frame, 180);
                 } catch {
                     if (signal.aborted) return;
                     reset();
-                    status.textContent = "No se pudo leer el vídeo. Reintenta o introduce el token.";
+                    showStatus("error", "No se pudo leer el vídeo", "Activa la cámara de nuevo o introduce el código.");
                 }
             }
             void frame();
         } catch {
             if (signal.aborted) return;
             reset();
-            status.textContent = "No se pudo usar la cámara. Comprueba el permiso y que esté disponible.";
+            showStatus("error", "No se pudo abrir la cámara", "Comprueba el permiso e inténtalo de nuevo.");
         }
     });
 
@@ -158,28 +176,43 @@ export function initializeTerminalQr(root) {
                 const { portal_id, challenge_id, short_token, requires_location } = context;
                 let location;
                 if (requires_location) {
-                    status.textContent = "Obteniendo ubicación reciente…";
+                    showStatus("pending", "Verificando tu ubicación…", "Mantén abierta esta pantalla mientras obtenemos una lectura reciente.");
                     location = { ...(await acquireLocation(JSON.parse(root.dataset.geoOptions), globalThis, { signal })), portal_id };
                 }
                 if (signal.aborted) return;
                 packet = { event_id: crypto.randomUUID(), portal_id, challenge_id, short_token, ...(location && { location }) };
             }
+            showStatus("pending", "Enviando asistencia…", "Espera la confirmación de SmartAulaUES.");
             const result = await send(root.dataset.store, packet, signal);
             if (signal.aborted) return;
-            if (!["recorded", "already_recorded"].includes(result.status)) {
+            if (!["recorded", "already_recorded"].includes(result?.status)) {
                 throw new Error("Respuesta de confirmación inesperada.");
             }
+            const subject = context.subject;
             reset();
-            status.textContent = result.status === "already_recorded" ? "La asistencia ya estaba registrada." : "Asistencia confirmada.";
+            showStatus("success", result.status === "already_recorded" ? "Asistencia ya registrada" : "Asistencia confirmada",
+                subject + " · Tu asistencia figura como presente.");
         } catch (error) {
             if (signal.aborted) return;
-            if (error.status && error.status < 500 && error.status !== 429) {
-                reset();
-                status.textContent = error.message + " Escanea el código vigente para volver a intentar.";
+            if (error.geographic || error.code?.startsWith("geo_")) {
+                packet = undefined;
+                if (Date.parse(context.expires_at) > Date.now()) {
+                    confirm.textContent = "Volver a verificar ubicación";
+                } else {
+                    reset();
+                    showStatus("error", "Asistencia no registrada", error.message + " Escanea el QR vigente para reintentar.");
+                    return;
+                }
+                showStatus("error", "Asistencia no registrada", error.message);
                 return;
             }
-            if (packet) confirm.textContent = "Reintentar confirmación";
-            status.textContent = packet ? "Sin confirmar. Reintenta el mismo envío." : error.message;
+            if (error.status && error.status < 500 && error.status !== 429) {
+                reset();
+                showStatus("error", "Asistencia no registrada", error.message);
+                return;
+            }
+            confirm.textContent = "Reintentar confirmación";
+            showStatus("pending", "Asistencia sin confirmar", "Comprueba tu conexión y toca Reintentar confirmación.");
         } finally {
             if (!signal.aborted) {
                 confirm.disabled = false;
@@ -189,11 +222,17 @@ export function initializeTerminalQr(root) {
     });
 
     root.querySelector("[data-reset]").addEventListener("click", () => {
+        const sent = Boolean(packet);
         reset();
-        status.textContent = "Escaneo cancelado.";
+        if (sent) showStatus("pending", "Asistencia sin confirmar", "Escanea el QR vigente para consultar el resultado con un nuevo intento.");
+        else showStatus("ready", "Escaneo cancelado", "Puedes volver a activar la cámara.");
     });
     document.addEventListener("visibilitychange", () => {
-        if (document.hidden) reset();
+        if (!document.hidden || !operation) return;
+        const sent = Boolean(packet);
+        reset();
+        if (sent) showStatus("pending", "Asistencia sin confirmar", "Escanea el QR vigente para consultar el resultado con un nuevo intento.");
+        else showStatus("ready", "Escaneo pausado", "Vuelve a escanear el QR cuando estés listo.");
     });
     window.addEventListener("pagehide", reset);
 }

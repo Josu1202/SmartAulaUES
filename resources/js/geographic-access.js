@@ -34,7 +34,10 @@ export function acquireLocation(options, environment = globalThis, { signal, onP
             cleanup();
             if (best && !recent(best)) best = null;
             if (!error && !best) error = lastError;
-            if (!error && best.accuracy > options.max_accuracy_m) error = geographicError('La precisión obtenida no es suficiente. Busca mejor señal y reintenta, o solicita NFC o registro manual.', 'geo_accuracy');
+            if (!error && best.accuracy > options.max_accuracy_m) {
+                const accuracy = (Math.ceil(best.accuracy * 10) / 10).toLocaleString('es');
+                error = geographicError('La precisión obtenida (±' + accuracy + ' m) supera el máximo de ' + options.max_accuracy_m + ' m. Busca mejor señal y reintenta, o solicita NFC o registro manual.', 'geo_accuracy');
+            }
             notify(error?.cancelled ? 'cancelled' : error ? 'error' : 'ready', error?.message || `Adquisición terminada. El servidor comprobará que la distancia más ambas incertidumbres sea ≤ ${options.radius_m} m respecto a la referencia del docente.`);
             const selected = best; best = null;
             if (error) reject(error); else resolve(selected);

@@ -270,12 +270,12 @@ final class PhysicalTerminalWorkflow
         abort_unless($session->offering->enrollments()->where('student_id', $student->id)
             ->where('active_from', '<=', $day)->where(fn ($query) => $query->whereNull('active_to')->orWhere('active_to', '>=', $day))->exists(), 403);
         abort_unless(DB::table('physical_terminals')->where('id', $assignment->terminal_id)->where('enabled', true)->exists(), 409);
-        $this->checkQr($challenge, $assignment, $session);
+        $portal = $this->checkQr($challenge, $assignment, $session);
 
         return [
             'challenge_id' => $challenge->id, 'portal_id' => $assignment->portal_id,
             'subject' => $session->offering->subject->name, 'expires_at' => Carbon::parse($challenge->expires_at)->toISOString(),
-            'requires_location' => $this->geography->requiresLocation($session),
+            'requires_location' => $this->geography->requiresLocation($session, $portal),
         ];
     }
 
@@ -300,15 +300,15 @@ final class PhysicalTerminalWorkflow
         });
     }
 
-    private function checkQr(object $challenge, object $assignment, ClassSession $session): void
+    private function checkQr(object $challenge, object $assignment, ClassSession $session): AttendancePortal
     {
         if (Carbon::parse($challenge->expires_at) <= now()) {
             throw new RegistrationRejected('El QR de la terminal venció. Escanea el código vigente.', 409, 'terminal_qr_expired');
         }
-        $this->verifyAssignment($assignment, $session, 'qr');
+        return $this->verifyAssignment($assignment, $session, 'qr');
     }
 
-    private function verifyAssignment(object $assignment, ClassSession $session, string $method): void
+    private function verifyAssignment(object $assignment, ClassSession $session, string $method): AttendancePortal
     {
         $this->operator($assignment, $session);
         $portal = AttendancePortal::findOrFail($assignment->portal_id);
@@ -316,6 +316,8 @@ final class PhysicalTerminalWorkflow
             || ! in_array($method, json_decode($assignment->methods, true), true) || ! in_array($method, $portal->enabled_methods, true)) {
             throw new RegistrationRejected('La asignación de la terminal ya no está vigente.', 409, 'terminal_assignment_closed');
         }
+
+        return $portal;
     }
 
     private function operator(object $assignment, ClassSession $session): User

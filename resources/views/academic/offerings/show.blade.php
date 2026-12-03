@@ -14,28 +14,33 @@
                 <div><span>Docente asignado</span><strong>{{ $offering->teacher->name }}</strong></div>
                 <div><span>Plazas reservadas / cupo</span><strong>{{ $reservedSeats }} / {{ $offering->capacity }} estudiantes</strong></div>
                 <div><span>Cómputos</span><strong>{{ $offering->periods->count() }}</strong></div>
-                <div><span>Sesiones
-                        programadas</span><strong>{{ $offering->scheduled_sessions_count }}</strong>
-                </div>
+                <div><span>Sesiones programadas</span><strong>{{ $offering->scheduled_sessions_count }}</strong></div>
             </div>
         </div>
     </div>
-    <div class="card mb-4"><div class="card-header d-flex justify-content-between flex-wrap"><h2 class="card-title">Cómputos del grupo</h2>@can('create', \App\Models\AssessmentPeriod::class)@if($offering->cycle_format_id === null && $offering->active && $offering->cycle->status !== 'closed')<a class="btn btn-sm btn-primary" href="{{ route('admin.offerings.periods.create', $offering) }}">Crear cómputo</a>@endif @endcan</div>
+    <div class="card mb-4"><div class="card-header d-flex justify-content-between flex-wrap gap-2"><h2 class="card-title">Cómputos del grupo</h2>@can('create', \App\Models\AssessmentPeriod::class)@if($offering->cycle_format_id === null && $offering->active && $offering->cycle->status !== 'closed')<a class="btn btn-sm btn-primary" href="{{ route('admin.offerings.periods.create', $offering) }}">Crear cómputo</a>@endif @endcan</div>
         @if($offering->cycle_format_id !== null)
             <p class="card-body mb-0 text-secondary">Este grupo usa el calendario de un formato de ciclo. Aquí puedes consultar sus cómputos.</p>
         @endif
-        <div class="table-responsive"><table class="table table-vcenter mobile-records"><thead><tr><th>Cómputo</th><th>Inicio</th><th>Fin</th><th>Estado</th>@can('update', $offering)<th>Acciones</th>@endcan</tr></thead><tbody>
-            @forelse($offering->periods->sortBy('number') as $period)<tr><td><strong>Cómputo {{ $period->number }}</strong></td><td>{{ $period->starts_on->format('d/m/Y') }}</td><td>{{ $period->ends_on->format('d/m/Y') }}</td><td><span class="badge-soft">{{ ['open' => 'Abierto', 'closing' => 'En cierre', 'closed' => 'Cerrado'][$period->state] }}</span></td>@can('update', $offering)<td><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.periods.edit', [$offering, $period]) }}">{{ $offering->cycle_format_id === null && $offering->active && $period->state === 'open' && $offering->cycle->status !== 'closed' ? 'Editar' : 'Consultar' }}</a></td>@endcan</tr>
+        <div class="table-responsive"><table class="table table-vcenter mobile-records mobile-records-compact"><thead><tr><th>Cómputo</th><th>Inicio</th><th>Fin</th><th>Estado</th>@can('update', $offering)<th>Acciones</th>@endcan</tr></thead><tbody>
+            @forelse($offering->periods->sortBy('number') as $period)
+                <tr>
+                    <td class="mobile-record-wide"><strong>Cómputo {{ $period->number }}</strong></td>
+                    <td><span class="mobile-record-label" aria-hidden="true">Inicio</span>{{ $period->starts_on->format('d/m/Y') }}</td>
+                    <td><span class="mobile-record-label" aria-hidden="true">Fin</span>{{ $period->ends_on->format('d/m/Y') }}</td>
+                    <td><span class="mobile-record-label" aria-hidden="true">Estado</span><span class="badge-soft">{{ ['open' => 'Abierto', 'closing' => 'En cierre', 'closed' => 'Cerrado'][$period->state] }}</span></td>
+                    @can('update', $offering)<td><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.periods.edit', [$offering, $period]) }}">{{ $offering->cycle_format_id === null && $offering->active && $period->state === 'open' && $offering->cycle->status !== 'closed' ? 'Editar' : 'Consultar' }}</a></td>@endcan
+                </tr>
             @empty<tr><td colspan="5" class="text-secondary text-center">Sin cómputos definidos.</td></tr>@endforelse
         </tbody></table></div>
     </div>
     <div class="card mb-4">
-        <div class="card-header d-flex justify-content-between flex-wrap">
+        <div class="card-header d-flex justify-content-between flex-wrap gap-2">
             <h2 class="card-title">Sesiones del grupo</h2>
             @can('manage', $offering)@if($offering->active && $offering->cycle->status !== 'closed')<a class="btn btn-sm btn-primary" href="{{ route('offerings.sessions.create', $offering) }}">Programar sesión</a>@endif @endcan
         </div>
         <div class="table-responsive">
-            <table class="table table-vcenter mobile-records">
+            <table class="table table-vcenter mobile-records mobile-records-compact">
                 <thead>
                     <tr>
                         <th>Fecha y hora</th>
@@ -48,15 +53,13 @@
                 <tbody>
                     @forelse($sessions as $session)
                         <tr>
-                            <td>{{ $session->starts_at->timezone(config('smartaulaues.display_timezone'))->format('d/m/Y H:i') }}
-                            </td>
-                            <td>{{ ['in_person' => 'Presencial', 'online' => 'En línea', 'event' => 'Evento'][$session->modality] }}
-                            </td>
-                            <td>{{ $offering->periods->firstWhere('id', $session->period_id)->number }}</td>
-                            <td><span class="badge-soft">{{ $session->state->label() }}</span></td>
+                            <td class="mobile-record-wide"><strong>{{ $session->starts_at->timezone(config('smartaulaues.display_timezone'))->format('d/m/Y H:i') }}</strong></td>
+                            <td><span class="mobile-record-label" aria-hidden="true">Modalidad</span>{{ ['in_person' => 'Presencial', 'online' => 'En línea', 'event' => 'Evento'][$session->modality] }}</td>
+                            <td><span class="mobile-record-label" aria-hidden="true">Cómputo</span>{{ $offering->periods->firstWhere('id', $session->period_id)->number }}</td>
+                            <td><span class="mobile-record-label" aria-hidden="true">Estado</span><span class="badge-soft">{{ $session->state->label() }}</span></td>
                             <td><a class="btn btn-sm btn-outline-dark" href="{{ route('sessions.show', $session) }}">Abrir sesión</a></td>
                     </tr>@empty<tr>
-                            <td colspan="4" class="text-secondary text-center">Sin sesiones programadas.</td>
+                            <td colspan="5" class="text-secondary text-center">Este grupo todavía no tiene sesiones.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -66,13 +69,13 @@
     {{ $sessions->links() }}
     @include('academic.offerings.attendance-results')
     <div class="card">
-        <div class="card-header d-flex justify-content-between flex-wrap">
+        <div class="card-header d-flex justify-content-between flex-wrap gap-2">
             <h2 class="card-title">
                 {{ auth()->user()->role === \App\Enums\Role::Student ? 'Mi inscripción' : 'Estudiantes inscritos' }}</h2>
             @can('create', \App\Models\Enrollment::class)@if($offering->active && $offering->cycle->status !== 'closed')<div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.enrollments.create', $offering) }}">Inscribir estudiante</a><a class="btn btn-sm btn-primary" href="{{ route('admin.offerings.students', $offering) }}">Cargar estudiantes por año</a></div>@endif @endcan
         </div>
         <div class="table-responsive">
-            <table class="table table-vcenter">
+            <table class="table table-vcenter mobile-records mobile-records-compact">
                 <thead>
                     <tr>
                         <th>Estudiante</th>
@@ -84,11 +87,11 @@
                 <tbody>
                     @forelse($enrollments as $enrollment)
                         <tr>
-                            <td>{{ $enrollment->student->name }}</td>
-                            <td>{{ $enrollment->student->student_code ?? 'Sin carné' }}</td>
-                            <td>{{ $enrollment->active_from->format('d/m/Y') }} —
+                            <td class="mobile-record-wide"><strong>{{ $enrollment->student->name }}</strong></td>
+                            <td><span class="mobile-record-label" aria-hidden="true">Carné</span>{{ $enrollment->student->student_code ?? 'Sin carné' }}</td>
+                            <td><span class="mobile-record-label" aria-hidden="true">Vigencia</span>{{ $enrollment->active_from->format('d/m/Y') }} —
                                 {{ $enrollment->active_to?->format('d/m/Y') ?? 'Sin retiro' }}</td>
-                            @can('update', $offering)<td><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.enrollments.edit', [$offering, $enrollment]) }}">{{ !$offering->active || $offering->cycle->status === 'closed' ? 'Consultar' : 'Vigencia / retiro' }}</a></td>@endcan
+                            @can('update', $offering)<td class="mobile-record-wide"><a class="btn btn-sm btn-outline-dark" href="{{ route('admin.offerings.enrollments.edit', [$offering, $enrollment]) }}">{{ !$offering->active || $offering->cycle->status === 'closed' ? 'Consultar' : 'Vigencia / retiro' }}</a></td>@endcan
                     </tr>@empty<tr>
                             <td colspan="3" class="text-secondary text-center">Sin inscripciones visibles.</td>
                         </tr>
