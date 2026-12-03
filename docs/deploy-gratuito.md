@@ -40,7 +40,7 @@ El destino SSH de respaldo debe estar fuera de la VM, con acceso por llave y hos
 
 Para el respaldo inicial y diario, usa la misma barrera y coordínalo con despliegues usando `flock` sobre `/var/lib/smartaulaues/deploy.lock`. Activa `php artisan down` en app, deja drenar las solicitudes en vuelo y detén worker y scheduler. Ejecuta `bash operations/backup.sh ENV_FILE DESTINO_LOCAL age1RECEPTOR BASE --maintenance-confirmed`. Copia la carpeta completa fuera de la VM con rsync/SSH, verifica allí `sha256sum -c SHA256SUMS`, levanta Laravel, arranca worker y scheduler y verifica salud antes de reabrir. Programa una ventana diaria fuera de clase, supervisa la copia externa y define retención según consumo. El operador debe custodiar la identidad age fuera de la VM. Si falla una copia, conserva la anterior y la barrera hasta validar una recuperación segura.
 
-Ensaya `operations/restore.sh` según [B07](B07_operacion_entrega.md) con proyecto `b07-restore-*`, base vacía `b07_restore_*`, puerto alternativo y APP_KEY del respaldo. Mide el tiempo y comprueba login, adjuntos, snapshots, reportes y terminal. En un incidente vuelve a la imagen anterior solo si el esquema lo permite. Si no, recupera primero en el destino aislado.
+Ensaya `operations/restore.sh` según [B07](https://github.com/Josu1202/SmartAulaUES/blob/2e2a8ed13bb087bdcfeffebed0e9fa1b02333605/docs/B07_operacion_entrega.md) con proyecto `b07-restore-*`, base vacía `b07_restore_*`, puerto alternativo y APP_KEY del respaldo. Mide el tiempo y comprueba login, adjuntos, snapshots, reportes y terminal. En un incidente vuelve a la imagen anterior solo si el esquema lo permite. Si no, recupera primero en el destino aislado.
 
 ## Evidencia pendiente del destino
 
@@ -50,7 +50,7 @@ Compose y Caddy válidas. Pasaron las 48 pruebas JavaScript y la sintaxis Bash d
 scripts operativos. Las imágenes base publican manifiestos Linux ARM64. La compilación
 y el arranque en la arquitectura de la VM se comprueban al disponer del destino.
 
-Completa el [protocolo B07](B07_aceptacion_final.md) en un entorno de aceptación con datos ficticios. Comprueba que los reportes se generan y descargan, que los cierres respetan los permisos pendientes, que los contenedores y los datos sobreviven a reinicios, y que el respaldo externo se restaura. El estado healthy y `b07:status` son sondas operativas. Prueba el QR proyectado, el QR corto autenticado, cámara, GPS y relectura NFC con hardware real según la [guía de terminal](terminal-fisica.md). Registra región, arquitectura, modalidad gratuita de la cuenta, consumo y SHA.
+Completa el [protocolo B07](https://github.com/Josu1202/SmartAulaUES/blob/2e2a8ed13bb087bdcfeffebed0e9fa1b02333605/docs/B07_aceptacion_final.md) en un entorno de aceptación con datos ficticios. Comprueba que los reportes se generan y descargan, que los cierres respetan los permisos pendientes, que los contenedores y los datos sobreviven a reinicios, y que el respaldo externo se restaura. El estado healthy y `b07:status` son sondas operativas. Prueba el QR proyectado, el QR corto autenticado, cámara, GPS y relectura NFC con hardware real según la [guía de terminal](../TERMINAL_API.md). Registra región, arquitectura, modalidad gratuita de la cuenta, consumo y SHA.
 
 ## Instalación de demostración con tres ciclos
 

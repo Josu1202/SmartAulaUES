@@ -31,7 +31,7 @@ La consola marcó la forma A1 como **Always Free-eligible**. Esa etiqueta acredi
 
 Caddy escucha en los puertos públicos 80 y 443 y reenvía a Apache en `127.0.0.1:8086`. PostgreSQL permanece en la red interna, con un volumen persistente para datos. La web, el worker y el scheduler comparten el volumen de archivos privados. Docker ejecuta los servicios en segundo plano en la VM. Cerrar SSH, VS Code o apagar el PC no detiene esos servicios.
 
-La evidencia de esta sesión confirma HTTPS desde Windows con la barrera activa, los servicios saludables después del respaldo y la copia externa íntegra. La apertura se hace retirando el marcador de Caddy después de la comprobación privada. Para cerrar la aceptación, registra el resultado de `check-production.sh … public` y de entrar y salir con Coordinación. La recuperación completa de un respaldo, la generación de reportes en aceptación y el ensayo NFC, QR y GPS con hardware quedan cubiertos por el [protocolo de aceptación B07](B07_aceptacion_final.md).
+La evidencia de esta sesión confirma HTTPS desde Windows con la barrera activa, los servicios saludables después del respaldo y la copia externa íntegra. La apertura se hace retirando el marcador de Caddy después de la comprobación privada. Para cerrar la aceptación, registra el resultado de `check-production.sh … public` y de entrar y salir con Coordinación. La recuperación completa de un respaldo, la generación de reportes en aceptación y el ensayo NFC, QR y GPS con hardware quedan cubiertos por el [protocolo de aceptación B07](https://github.com/Josu1202/SmartAulaUES/blob/2e2a8ed13bb087bdcfeffebed0e9fa1b02333605/docs/B07_aceptacion_final.md).
 
 ## Qué hacer al publicar otra versión
 
@@ -41,7 +41,7 @@ La evidencia de esta sesión confirma HTTPS desde Windows con la barrera activa,
 4. Aplica las migraciones una sola vez y recrea la web, el worker y el scheduler con la misma base, los mismos volúmenes y la misma `APP_KEY`. Conserva la cuenta de Coordinación.
 5. Comprueba primero en modo `private`. Al abrir el acceso, ejecuta la comprobación `public` y prueba la función modificada. Si falla, vuelve a activar la barrera mientras diagnosticas.
 
-`operations/deploy.sh update` automatiza la actualización cuando la VM tiene un destino externo de respaldo accesible por SSH. El procedimiento utilizado en esta sesión copia el respaldo a Windows por SCP. El [manual de operación B07](B07_operacion_entrega.md) explica cómo ensayar la restauración en un entorno aislado.
+`operations/deploy.sh update` automatiza la actualización cuando la VM tiene un destino externo de respaldo accesible por SSH. El procedimiento utilizado en esta sesión copia el respaldo a Windows por SCP. El [manual de operación B07](https://github.com/Josu1202/SmartAulaUES/blob/2e2a8ed13bb087bdcfeffebed0e9fa1b02333605/docs/B07_operacion_entrega.md) explica cómo ensayar la restauración en un entorno aislado.
 
 ## Despliegue con datos simulados del 28 de noviembre de 2026
 
