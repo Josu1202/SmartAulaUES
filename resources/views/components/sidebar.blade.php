@@ -35,17 +35,14 @@
         @if ($role === 'student')
             <a class="sidebar-link" href="{{ route('terminal.qr.show') }}"><x-icon name="checklist" />Escanear QR de terminal</a>
         @endif
-        @if (in_array($role, config('modules.reports.roles'), true))
+        @if (in_array($role, ['coordinator', 'teacher'], true))
             <a href="{{ route('reports.index') }}" class="sidebar-link {{ request()->routeIs('reports.*') ? 'active' : '' }}"
-                @if (request()->routeIs('reports.index')) aria-current="page" @endif><x-icon name="chart" />{{ config('modules.reports.title') }}</a>
+                @if (request()->routeIs('reports.index')) aria-current="page" @endif><x-icon name="chart" />Resultados y cierres</a>
         @endif
-        @foreach (config('modules') as $key => $module)
-            @if (in_array($role, $module['roles'], true) && !in_array($key, ['attendance', 'requests', 'credentials', 'reports']))
-                <a href="{{ $key === 'imports' ? route('admin.imports.index') : ($key === 'news' ? route('news.index') : route('modules.show', $key)) }}"
-                    class="sidebar-link {{ (request()->routeIs('modules.show') && request()->route('module') === $key) || ($key === 'imports' && request()->routeIs('admin.imports.*')) || ($key === 'news' && request()->routeIs('news.*')) ? 'active' : '' }}"><x-icon
-                        :name="$module['icon']" />{{ $module['title'] }}</a>
-            @endif
-        @endforeach
+        @if ($role === 'coordinator')
+            <a href="{{ route('admin.imports.index') }}" class="sidebar-link {{ request()->routeIs('admin.imports.*') ? 'active' : '' }}"><x-icon name="upload" />Importaciones</a>
+        @endif
+        <a href="{{ route('news.index') }}" class="sidebar-link {{ request()->routeIs('news.*') ? 'active' : '' }}"><x-icon name="bell" />Noticias</a>
         @if (in_array($role, ['coordinator', 'teacher'], true))
             <div class="sidebar-section-title">TERMINAL MÓVIL</div>
             <a href="{{ route('terminal.index') }}"

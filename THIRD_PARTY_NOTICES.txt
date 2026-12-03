@@ -1,0 +1,28 @@
+Créditos y licencias de terceros
+
+El código propio del proyecto queda bajo control del equipo. Las dependencias
+mantienen sus propias licencias.
+
+Tabler 1.6.1 — The Tabler Authors (MIT).
+SCSS seleccionado de tabler-dev.zip y patrones de diseño adaptados a Blade.
+Licencia completa: resources/vendor/tabler/LICENSE.
+SHA-256 del ZIP: 2986854d322e76b55e7e78eedf3ec5681c302a51d0c452186f15dd86c7a1060e.
+
+Laravel — Taylor Otwell (MIT).
+Framework y skeleton 13.x (commit f4000aeb018fcbf71d4a13e3ee4b80c7e2d45be5).
+Licencia completa: licenses/laravel-MIT.txt.
+
+Bootstrap 5.3.8 — The Bootstrap Authors (MIT).
+Menús desplegables JavaScript. Licencia completa: licenses/bootstrap-MIT.txt.
+
+Popper 2.11.8 — Floating UI contributors (MIT).
+Posicionamiento de menús. Licencia completa: licenses/popper-MIT.txt.
+
+jsQR 1.4.0 — Cosmo Wolfe y colaboradores (Apache-2.0).
+El lector web de terminal lo usa para decodificar QR en el navegador.
+Proyecto: https://github.com/cozmo/jsQR
+Licencia completa: licenses/jsqr-Apache-2.0.txt.
+
+Composer y npm conservan versiones, autores y licencias de las demás
+dependencias en sus lockfiles y paquetes. Los recursos de public/build
+derivan de estas fuentes y del diseño propio de SmartAulaUES.

@@ -19,7 +19,6 @@ x-local-environment: &local-environment
   CACHE_STORE: database
   QUEUE_CONNECTION: database
   MAIL_MAILER: log
-  DEMO_SEED: "false"
   SMARTAULAUES_TRUSTED_PROXIES: ""
 x-code-volumes: &code-volumes
   - .:/var/www/html
@@ -90,19 +89,6 @@ services:
       - .:/var/www/html
       - node_modules:/var/www/html/node_modules
     profiles: [tools]
-  pgadmin:
-    image: dpage/pgadmin4:9.17
-    profiles: [tools]
-    ports: ["127.0.0.1:${PGADMIN_PORT:-5051}:80"]
-    environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.test}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-}
-      PGADMIN_CONFIG_SERVER_MODE: "True"
-    volumes:
-      - pgadmin_data:/var/lib/pgadmin
-      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json:ro
-    depends_on:
-      db: {condition: service_healthy}
   tunnel:
     image: cloudflare/cloudflared:latest
     profiles: [mobile]
@@ -115,4 +101,3 @@ volumes:
   vendor:
   framework:
   node_modules:
-  pgadmin_data:

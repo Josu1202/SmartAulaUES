@@ -18,7 +18,6 @@ use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardTrackingCsvController;
 use App\Http\Controllers\HelpController;
-use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfferingController;
@@ -101,7 +100,8 @@ Route::middleware(['auth', 'active', 'auth.session', 'password.changed'])->group
     Route::redirect('/modules/attendance', '/sessions');
     Route::redirect('/modules/requests', '/requests');
     Route::redirect('/modules/credentials', '/admin/nfc-credentials')->middleware('role:coordinator');
-    Route::get('/modules/{module}', ModuleController::class)->name('modules.show');
+    Route::get('/modules/news', fn () => to_route('news.index'));
+    Route::get('/modules/reports', fn () => to_route('reports.index'))->middleware('role:coordinator,teacher');
     Route::prefix('admin')->name('admin.')->middleware('role:coordinator')->group(function (): void {
         Route::prefix('physical-terminals')->name('physical-terminals.')->group(function (): void {
             Route::get('/', [PhysicalTerminalController::class, 'index'])->name('index');

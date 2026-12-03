@@ -2,7 +2,6 @@
 .env
 .env.*
 !.env.example
-!.env.testing.example
 vendor
 node_modules
 storage/logs/*
@@ -11,10 +10,6 @@ storage/framework/views/*
 storage/framework/sessions/*
 storage/app/*
 storage/*.key
-Microsoft
 backup
-dist
-RELEASE.json
 public/build
-.phpunit.result.cache
 bootstrap/cache/*
