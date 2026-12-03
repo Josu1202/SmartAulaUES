@@ -108,6 +108,7 @@ Route::middleware(['auth', 'active', 'auth.session', 'password.changed'])->group
             Route::get('/', [PhysicalTerminalController::class, 'index'])->name('index');
             Route::post('/', [PhysicalTerminalController::class, 'provision'])->middleware('throttle:10,1')->name('create');
             Route::post('/{terminal}/rotate', [PhysicalTerminalController::class, 'provision'])->whereUuid('terminal')->middleware('throttle:10,1')->name('rotate');
+            Route::post('/{terminal}/enable-nfc', [PhysicalTerminalController::class, 'enableNfc'])->whereUuid('terminal')->name('enable-nfc');
             Route::post('/{terminal}/disable', [PhysicalTerminalController::class, 'disable'])->whereUuid('terminal')->name('disable');
         });
         Route::prefix('nfc-credentials/terminal-jobs')->name('terminal-jobs.')->group(function (): void {
