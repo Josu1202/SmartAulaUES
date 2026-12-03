@@ -24,8 +24,13 @@
 @if($manage && $registrationOpen)
 <p><a class="btn btn-outline-dark" href="{{ route('sessions.physical-terminal.show', $session) }}">Vincular o liberar terminal física</a></p>
 <div class="row g-4 mb-4" data-attendance-console data-portal-expires="{{ $portal?->expires_at?->toIso8601String() }}" data-portal-methods='@json($portal?->enabled_methods ?? [])' data-geo-required="{{ $session->effectiveAttendanceModality() === 'in_person' ? 'true' : 'false' }}" @include('attendance.geolocation-options') data-session="{{ $session->id }}" data-portal-close-base="{{ url('/portals') }}" data-portal="{{ $portal?->id }}" data-reader-url="{{ route('readers.store') }}" data-reader-close-base="{{ url('/teacher/reader-sessions') }}" data-reading-url="{{ route('readings.store') }}"><div class="col-lg-6"><div class="card h-100"><div class="card-header"><h2 class="card-title">Ventana de registro</h2></div><div class="card-body">
-<p class="text-secondary" data-portal-qr-policy @if(!$portal || $session->effectiveAttendanceModality() !== 'in_person' || !in_array('qr', $portal->enabled_methods, true)) hidden @endif>
-    {{ $portal?->qr_location_required === false ? 'QR vigente sin validación de ubicación.' : 'QR vigente con validación de ubicación.' }}
+@php($locationMethods = \App\Models\AttendancePortal::LOCATION_METHODS)
+<p class="text-secondary" data-portal-location-policy @if(!$portal || $session->effectiveAttendanceModality() !== 'in_person' || !array_intersect($locationMethods, $portal->enabled_methods)) hidden @endif>
+    @if($portal?->location_required === null && $portal?->qr_location_required === false && $portal->needsLocationReference())
+        El QR vigente permite registrar sin ubicación. El enlace y la etiqueta compartida la requieren.
+    @else
+        {{ $portal?->needsLocationReference() ? 'Validación de ubicación activada en el registro vigente.' : 'Validación de ubicación desactivada en el registro vigente.' }}
+    @endif
 </p>
 <form method="POST" action="{{ route('sessions.portals', $session) }}" data-open-portal>
 <input type="hidden" name="_form" value="{{ hash('sha256', 'academic/sessions/show.blade.php:4'.'|'.(route('sessions.portals', $session))) }}">@csrf
@@ -34,7 +39,7 @@
     <span class="form-label d-block">Métodos habilitados</span>
     @foreach(['nfc'=>'Credencial NFC','nfc_tag'=>'Etiqueta compartida','qr'=>'QR','link'=>'Enlace','manual'=>'Manual'] as $key=>$label)
         <label class="form-check form-check-inline">
-            <input class="form-check-input" type="checkbox" name="methods[]" value="{{ $key }}" @checked($session->effectiveAttendanceModality() === 'online' ? $key !== 'nfc' : $key !== 'link')>
+            <input class="form-check-input" type="checkbox" name="methods[]" value="{{ $key }}" @if(in_array($key, $locationMethods, true)) data-location-method @endif @checked($session->effectiveAttendanceModality() === 'online' ? $key !== 'nfc' : $key !== 'link')>
             <span class="form-check-label">{{ $label }}</span>
         </label>
     @endforeach
@@ -42,15 +47,13 @@
 @if($session->effectiveAttendanceModality() === 'in_person' && auth()->user()->role === \App\Enums\Role::Teacher && auth()->id() === $session->offering->teacher_id)
     <div class="mb-3">
         <label class="form-check form-switch">
-            <input class="form-check-input" type="checkbox" role="switch" name="qr_location_required" value="1" aria-describedby="qr-location-help" checked>
-            <span class="form-check-label">Validar ubicación para QR</span>
+            <input class="form-check-input" type="checkbox" role="switch" name="location_required" value="1" aria-describedby="portal-location-help" checked>
+            <span class="form-check-label">Validar ubicación</span>
         </label>
-        <p class="form-hint mb-0" id="qr-location-help">Aplica al QR proyectado y al de la terminal física. Para abrir sin pedir ubicación, desmarca también Enlace y Etiqueta compartida.</p>
+        <p class="form-hint mb-0" id="portal-location-help">Aplica al QR proyectado, al QR de la terminal física, al enlace y a la etiqueta compartida de esta ventana.</p>
     </div>
 @endif
-@if($portal && $session->effectiveAttendanceModality() === 'in_person' && !$portal->geo_reference
-    && (array_intersect(['link', 'nfc_tag'], $portal->enabled_methods)
-        || ($portal->qr_location_required !== false && in_array('qr', $portal->enabled_methods, true))))
+@if($portal && $session->effectiveAttendanceModality() === 'in_person' && !$portal->geo_reference && $portal->needsLocationReference())
     <p role="status">Falta la referencia de ubicación. Abre una nueva ventana para usar los métodos que la requieren.</p>
 @endif
 @if($session->effectiveAttendanceModality() === 'in_person')
